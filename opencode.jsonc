@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "figcraft": {
+      "type": "local",
+      "command": ["node", "dist/mcp-server/index.js"],
+      "cwd": "C:\\Users\\Fahri\\Documents\\Code\\Portfolio\\LimaPutra\\figcraft",
+      "enabled": true,
+      "timeout": 30000
+    }
+  }
+}
