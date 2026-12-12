@@ -6,7 +6,6 @@ import { PageLayout } from "@/components/layout/PageLayout"
 import { PageTopBar } from "@/components/layout/PageTopBar"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { EmptyState } from "@/components/shared/EmptyState"
-import { FilterChips } from "@/components/shared/FilterChips"
 import { PageToolbar } from "@/components/shared/PageToolbar"
 import { SearchInput } from "@/components/shared/SearchInput"
 import { StockDetail } from "@/components/stock/StockDetail"
@@ -34,10 +33,16 @@ import { formatRupiah } from "@/lib/format"
 import { getMovements, getStock, saveMovements, saveStock, type StockMovement } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
-const filterOptions = ["Semua", "Kertas", "Tinta", "Finishing"] as const
-type Filter = (typeof filterOptions)[number]
-const categories = ["Kertas", "Tinta", "Finishing"]
-const units = ["pcs", "rim", "roll", "liter", "meter"]
+const unitKey = "ledger.stock.units"
+const defaultUnits = ["pcs", "rim", "roll", "liter", "meter"]
+
+function getUnits(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(unitKey) ?? "null")
+    if (Array.isArray(parsed) && parsed.length) return parsed
+  } catch {}
+  return defaultUnits
+}
 
 const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
@@ -60,7 +65,7 @@ type FormState = {
 
 const emptyForm: FormState = {
   name: "",
-  category: "Kertas",
+  category: "",
   unit: "pcs",
   qty: "",
   minQty: "",
@@ -70,12 +75,14 @@ const emptyForm: FormState = {
 export function StokPage() {
   const [items, setItems] = useState<StockItem[]>(getStock)
   const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState<Filter>("Semua")
   const [selected, setSelected] = useState<StockItem | null>(items[0] ?? null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
+  const [unitOptions, setUnitOptions] = useState<string[]>(getUnits)
+  const [addingUnit, setAddingUnit] = useState(false)
+  const [newUnit, setNewUnit] = useState("")
   const [moveType, setMoveType] = useState<"in" | "out" | null>(null)
   const [moveQty, setMoveQty] = useState("")
   const [movements, setMovements] = useState<StockMovement[]>(getMovements)
@@ -84,11 +91,7 @@ export function StokPage() {
   const nilaiStok = items.reduce((sum, s) => sum + s.qty * s.price, 0)
   const lowCount = items.filter(isLow).length
 
-  const filtered = items.filter((s) => {
-    const matchQuery = s.name.toLowerCase().includes(query.toLowerCase())
-    const matchFilter = filter === "Semua" || s.category === filter
-    return matchQuery && matchFilter
-  })
+  const filtered = items.filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
 
   function persist(next: StockItem[]) {
     setItems(next)
@@ -101,11 +104,15 @@ export function StokPage() {
   function openCreate() {
     setEditing(null)
     setForm(emptyForm)
+    setAddingUnit(false)
+    setNewUnit("")
     setDialogOpen(true)
   }
 
   function openEdit(item: StockItem) {
     setEditing(item.id)
+    setAddingUnit(false)
+    setNewUnit("")
     setForm({
       name: item.name,
       category: item.category,
@@ -115,6 +122,19 @@ export function StokPage() {
       price: String(item.price),
     })
     setDialogOpen(true)
+  }
+
+  function addUnit() {
+    const value = newUnit.trim()
+    if (!value) return
+    if (!unitOptions.includes(value)) {
+      const next = [...unitOptions, value]
+      setUnitOptions(next)
+      localStorage.setItem(unitKey, JSON.stringify(next))
+    }
+    setForm((f) => ({ ...f, unit: value }))
+    setNewUnit("")
+    setAddingUnit(false)
   }
 
   function submit(e: React.FormEvent) {
@@ -202,7 +222,6 @@ export function StokPage() {
                 placeholder="Cari bahan..."
                 className="lg:hidden"
               />
-              <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
             </div>
           </PageTopBar>
 
@@ -221,11 +240,10 @@ export function StokPage() {
             </div>
           </div>
 
-          <div className="order-2 mt-4 hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
-            <StatCard label="Total Item" value={String(items.length)} note="6 kategori" />
+          <div className="order-2 mt-4 hidden grid-cols-3 gap-4 lg:grid">
+            <StatCard label="Total Item" value={String(items.length)} note="jenis bahan" />
             <StatCard label="Stok Menipis" value={String(lowCount)} note="perlu restock" />
             <StatCard label="Nilai Stok" value={formatRupiah(nilaiStok)} note="+3% bulan ini" />
-            <StatCard label="Kategori" value="3" note="stabil" />
           </div>
         </>
       }
@@ -376,43 +394,44 @@ export function StokPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Kategori</Label>
-                <Select
-                  value={form.category}
-                  onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Satuan</Label>
-                <Select
-                  value={form.unit}
-                  onValueChange={(v) => setForm((f) => ({ ...f, unit: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {units.map((u) => (
-                      <SelectItem key={u} value={u}>
-                        {u}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1.5">
+              <Label>Satuan</Label>
+              <Select
+                value={form.unit}
+                onValueChange={(v) => {
+                  if (v === "__add__") {
+                    setAddingUnit(true)
+                    return
+                  }
+                  setForm((f) => ({ ...f, unit: v }))
+                  setAddingUnit(false)
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from(new Set([...unitOptions, form.unit].filter(Boolean))).map((u) => (
+                    <SelectItem key={u} value={u}>
+                      {u}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="__add__">Tambah satuan…</SelectItem>
+                </SelectContent>
+              </Select>
+              {addingUnit && (
+                <div className="flex gap-2">
+                  <Input
+                    value={newUnit}
+                    onChange={(e) => setNewUnit(e.target.value)}
+                    placeholder="Satuan baru"
+                    autoFocus
+                  />
+                  <Button type="button" variant="outline" onClick={addUnit}>
+                    Tambah
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

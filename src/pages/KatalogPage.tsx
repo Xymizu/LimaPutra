@@ -417,7 +417,7 @@ export function KatalogPage() {
                 <SelectTrigger>
                   <SelectValue placeholder="Tidak memakai stok" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" className="max-sm:min-w-[calc(100vw-2rem)]">
                   <SelectItem value="none">Tidak memakai stok</SelectItem>
                   {stockItems.map((s) => (
                     <SelectItem key={s.id} value={s.id}>

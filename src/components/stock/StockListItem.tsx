@@ -32,7 +32,7 @@ export function StockListItem({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{item.name}</p>
         <p className="truncate text-xs text-muted-foreground">
-          {item.category} · {item.unit}
+          {item.unit}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">

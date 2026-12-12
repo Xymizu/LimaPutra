@@ -38,7 +38,6 @@ export function StockDetail({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex items-start justify-between">
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{item.category}</p>
             <h2 className="truncate text-lg font-semibold">{item.name}</h2>
           </div>
           <span
