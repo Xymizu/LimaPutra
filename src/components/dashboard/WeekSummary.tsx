@@ -1,5 +1,5 @@
 import { Separator } from "@/components/ui/separator"
-import { dashboard } from "@/lib/data"
+import { getWeek } from "@/lib/finance"
 import { cn } from "@/lib/utils"
 
 export function WeekSummary() {
@@ -7,7 +7,7 @@ export function WeekSummary() {
     <div className="rounded-xl border border-border bg-card p-5">
       <h2 className="text-base font-semibold">Minggu Ini</h2>
       <div className="mt-3">
-        {dashboard.week.map((row, i) => (
+        {getWeek().map((row, i) => (
           <div key={row.label}>
             {i > 0 && <Separator />}
             <div className="flex items-center justify-between gap-3 py-3">

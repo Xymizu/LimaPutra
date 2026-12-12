@@ -1,17 +1,19 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { BrowserRouter } from "react-router-dom"
+import { HashRouter } from "react-router-dom"
 
 import "./index.css"
 import App from "./App"
-import { applyTheme, getSettings } from "./lib/settings"
+import { applyAccent, applyTheme, getSettings } from "./lib/settings"
 
-applyTheme(getSettings().theme)
+const initialSettings = getSettings()
+applyTheme(initialSettings.theme)
+applyAccent(initialSettings.accent)
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <HashRouter>
       <App />
-    </BrowserRouter>
+    </HashRouter>
   </StrictMode>
 )

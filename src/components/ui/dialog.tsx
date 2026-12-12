@@ -61,17 +61,22 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[20px] bg-popover p-6 text-sm text-popover-foreground shadow-soft ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[20px] bg-popover text-sm text-popover-foreground shadow-soft ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}
       >
-        {children}
+        <div
+          data-slot="dialog-scroll"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-0"
+        >
+          {children}
+        </div>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2 right-2"
+              className="absolute top-2 right-2 z-20"
               size="icon-sm"
             >
               <XIcon
@@ -89,7 +94,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("sticky top-0 z-10 -mx-6 flex flex-col gap-2 bg-popover px-6 pt-6 pb-3", className)}
       {...props}
     />
   )
@@ -107,7 +112,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-6 -mb-6 flex flex-col-reverse gap-3 rounded-b-[20px] border-t bg-muted/50 p-6 sm:flex-row sm:justify-end sm:[&>*]:flex-1",
+                "-mx-6 sticky bottom-0 z-10 flex flex-col-reverse gap-3 rounded-b-[20px] border-t bg-popover p-6 sm:flex-row sm:justify-end sm:[&>*]:flex-1",
         className
       )}
       {...props}

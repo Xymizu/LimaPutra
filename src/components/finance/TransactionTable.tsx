@@ -6,11 +6,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { transactions, type Transaction } from "@/lib/data"
+import type { Transaction } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export function TransactionTable({ items = transactions }: { items?: Transaction[] }) {
+export function TransactionTable({ items = [] }: { items?: Transaction[] }) {
   return (
     <div className="rounded-xl border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">

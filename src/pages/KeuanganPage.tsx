@@ -6,6 +6,8 @@ import { CashflowChart } from "@/components/dashboard/CashflowChart"
 import { SectionHeader } from "@/components/dashboard/SectionHeader"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { PageHeader } from "@/components/layout/PageHeader"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
 import { PocketCard } from "@/components/finance/PocketCard"
 import { TransactionTable } from "@/components/finance/TransactionTable"
 import { PageToolbar } from "@/components/shared/PageToolbar"
@@ -13,9 +15,10 @@ import { SearchInput } from "@/components/shared/SearchInput"
 import { FilterChips } from "@/components/shared/FilterChips"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { transactions, type Transaction } from "@/lib/data"
+import { getSummary, getTransactions } from "@/lib/finance"
 import { formatRupiah } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import type { Transaction } from "@/lib/data"
 
 const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
@@ -35,7 +38,8 @@ export function KeuanganPage() {
   const [type, setType] = useState<TypeFilter>("Semua")
   const [query, setQuery] = useState("")
 
-  const filtered: Transaction[] = transactions.filter((t) => {
+  const summary = getSummary()
+  const filtered: Transaction[] = getTransactions().filter((t) => {
     const q = query.toLowerCase()
     const matchQuery =
       !q ||
@@ -49,51 +53,59 @@ export function KeuanganPage() {
   })
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Keuangan" subtitle="Arus kas & laporan" />
+    <PageLayout
+      header={
+        <>
+          <PageToolbar title="Keuangan" subtitle="Arus kas & laporan">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Cari transaksi..."
+              className="w-56"
+            />
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-10 w-40"
+            />
+            <FilterChips options={typeOptions} value={type} onChange={setType} />
+            <Button variant="outline" className="h-10 gap-2">
+              <Download className="size-4" />
+              Laporan
+            </Button>
+          </PageToolbar>
 
-      <PageToolbar title="Keuangan" subtitle="Arus kas & laporan">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari transaksi..."
-          className="w-56"
-        />
-        <Input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="h-10 w-40"
-        />
-        <FilterChips options={typeOptions} value={type} onChange={setType} />
-        <Button variant="outline" className="h-10 gap-2">
-          <Download className="size-4" />
-          Laporan
-        </Button>
-      </PageToolbar>
+          <PageTopBar className="lg:hidden">
+            <PageHeader title="Keuangan" subtitle="Arus kas & laporan" />
+            <div className="flex flex-col gap-3">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder="Cari transaksi..."
+              />
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="h-10"
+              />
+              <FilterChips options={typeOptions} value={type} onChange={setType} />
+            </div>
+          </PageTopBar>
 
-      <div className="flex flex-col gap-3 lg:hidden">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari transaksi..."
-        />
-        <Input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="h-10"
-        />
-        <FilterChips options={typeOptions} value={type} onChange={setType} />
-      </div>
-
-      <BalanceCard />
+          <div className="mt-4">
+            <BalanceCard />
+          </div>
+        </>
+      }
+    >
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
-        <StatCard label="Pemasukan" value="Rp 12.450.000" note="+12% bulan ini" />
-        <StatCard label="Pengeluaran" value="Rp 4.180.000" note="-5% bulan ini" />
-        <StatCard label="Laba Bersih" value="Rp 8.270.000" note="+8% bulan ini" />
-        <StatCard label="Belum Bayar" value="Rp 1.250.000" note="5 pesanan" />
+        <StatCard label="Pemasukan" value={formatRupiah(summary.masuk)} note="dari pembayaran order" />
+        <StatCard label="Pengeluaran" value={formatRupiah(summary.keluar)} note="beli stok" />
+        <StatCard label="Laba Bersih" value={formatRupiah(summary.laba)} note="pemasukan − pengeluaran" />
+        <StatCard label="Belum Bayar" value={formatRupiah(summary.belumBayar)} note="sisa tagihan" />
       </div>
 
       <div className="lg:hidden">
@@ -153,6 +165,6 @@ export function KeuanganPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageLayout>
   )
 }

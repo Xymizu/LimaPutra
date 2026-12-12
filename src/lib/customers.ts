@@ -1,4 +1,5 @@
-import { customers as seed, type Customer } from "@/lib/data"
+import type { Customer } from "@/lib/data"
+import { enqueueDiff } from "@/lib/outbox"
 
 export type { Customer }
 
@@ -12,11 +13,13 @@ export function getCustomers(): Customer[] {
       return list.map((c) => ({ ...c, role: c.role ?? "umum" }))
     }
   } catch {
-    // fall through to seed
+    // ignore corrupt cache
   }
-  return seed
+  return []
 }
 
 export function saveCustomers(list: Customer[]) {
+  const prev = getCustomers()
   localStorage.setItem(KEY, JSON.stringify(list))
+  enqueueDiff("customers", prev, list)
 }

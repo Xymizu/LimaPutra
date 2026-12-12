@@ -13,6 +13,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import type { OrderStatus, RecentOrder } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -36,9 +37,11 @@ const statusList: OrderStatus[] = [
 export function OrderDetail({
   order,
   onStatusChange,
+  className,
 }: {
   order: RecentOrder
   onStatusChange?: (status: OrderStatus) => void
+  className?: string
 }) {
   const initials = order.customer
     .split(" ")
@@ -58,7 +61,8 @@ export function OrderDetail({
     order.status === "Selesai" || order.status === "Menunggu Diambil" ? order.amount : 0
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+    <div className={cn("flex flex-col gap-4 rounded-xl border border-border bg-card p-5", className)}>
+      <div className="shrink-0 space-y-4">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs text-muted-foreground">Pesanan</p>
@@ -97,7 +101,9 @@ export function OrderDetail({
           <p className="text-xs text-muted-foreground">Pelanggan</p>
         </div>
       </div>
+      </div>
 
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
       <div className="rounded-xl border border-border">
         <div className="px-3">
           <Row label="Layanan" value={order.service} />
@@ -155,8 +161,13 @@ export function OrderDetail({
           </span>
         </div>
       </div>
+      </div>
 
-      <Button variant="outline" className="w-full gap-2" onClick={() => window.print()}>
+      <Button
+        variant="outline"
+        className="w-full shrink-0 gap-2"
+        onClick={() => window.print()}
+      >
         <Printer className="size-4" />
         Cetak Struk
       </Button>

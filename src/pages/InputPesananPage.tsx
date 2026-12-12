@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Calculator,
   Check,
@@ -15,7 +15,9 @@ import {
 import { CalculatorDialog } from "@/components/catalog/CalculatorDialog"
 
 import { PageHeader } from "@/components/layout/PageHeader"
-import { Receipt, type ReceiptItem } from "@/components/orders/Receipt"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
+import { Receipt, type ReceiptItem, type StockConsumption } from "@/components/orders/Receipt"
 import { PageToolbar } from "@/components/shared/PageToolbar"
 import { Button } from "@/components/ui/button"
 import {
@@ -37,9 +39,10 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { getCatalog, type CatalogItem } from "@/lib/catalog"
 import { getCustomers, type Customer } from "@/lib/customers"
+import type { StockItem } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
 import { getOrders, saveOrders } from "@/lib/orders"
-import { addPersonal } from "@/lib/pocket"
+import { consumeStock, getStock } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
 const productTabs = ["Semua Bahan", "Hitungan m²", "Lembar & Pcs"] as const
@@ -54,19 +57,49 @@ const payMethods = [
   { id: "Kartu", icon: CreditCard, hint: "Debit/Kredit" },
 ] as const
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function isoToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+function deadlineLabel(value: string) {
+  if (!value) return "Hari ini"
+  const d = new Date(`${value}T00:00:00`)
+  const t = new Date()
+  t.setHours(0, 0, 0, 0)
+  const diff = Math.round((d.getTime() - t.getTime()) / 86400000)
+  if (diff <= 0) return "Hari ini"
+  if (diff === 1) return "Besok"
+  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+}
+
+function Card({
+  title,
+  children,
+  footer,
+  className,
+}: {
+  title: string
+  children: React.ReactNode
+  footer?: React.ReactNode
+  className?: string
+}) {
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <h2 className="border-b border-border px-4 py-3 text-base font-semibold">
+    <section className={cn("flex min-h-0 flex-col rounded-xl border border-border bg-card", className)}>
+      <h2 className="shrink-0 border-b border-border px-4 py-3 text-base font-semibold">
         {title}
       </h2>
-      <div className="p-4">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+      {footer && (
+        <div className="shrink-0 border-t border-border p-4">{footer}</div>
+      )}
     </section>
   )
 }
 
 export function InputPesananPage() {
   const [catalogItems] = useState<CatalogItem[]>(getCatalog)
+  const [stockItems] = useState<StockItem[]>(getStock)
   const [category, setCategory] = useState("Semua")
   const [tab, setTab] = useState<ProductTab>("Semua Bahan")
   const [customerList] = useState<Customer[]>(getCustomers)
@@ -77,6 +110,7 @@ export function InputPesananPage() {
   const [guestName, setGuestName] = useState("")
   const [guestPhone, setGuestPhone] = useState("")
   const [concept, setConcept] = useState("")
+  const [deadline, setDeadline] = useState(isoToday)
   const [items, setItems] = useState<ReceiptItem[]>([])
   const [discount, setDiscount] = useState("0")
   const [payMode, setPayMode] = useState<PayMode>("lunas")
@@ -90,6 +124,24 @@ export function InputPesananPage() {
   const [hasDesign, setHasDesign] = useState(true)
   const [designFee, setDesignFee] = useState("")
   const [invoiceOpen, setInvoiceOpen] = useState(false)
+  const [dragY, setDragY] = useState(0)
+  const dragStart = useRef<number | null>(null)
+
+  function onHandleDown(e: React.PointerEvent) {
+    dragStart.current = e.clientY
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  function onHandleMove(e: React.PointerEvent) {
+    if (dragStart.current === null) return
+    setDragY(Math.max(0, e.clientY - dragStart.current))
+  }
+
+  function onHandleUp() {
+    if (dragStart.current !== null && dragY > 120) setInvoiceOpen(false)
+    dragStart.current = null
+    setDragY(0)
+  }
 
   useEffect(() => {
     if (!invoiceOpen) return
@@ -101,6 +153,7 @@ export function InputPesananPage() {
   }, [invoiceOpen])
 
   const categories = ["Semua", ...Array.from(new Set(catalogItems.map((c) => c.category)))]
+  const stockMap = new Map(stockItems.map((s) => [s.id, s]))
   const filtered = catalogItems.filter((c) => {
     const matchCategory = category === "Semua" || c.category === category
     const matchTab =
@@ -141,7 +194,12 @@ export function InputPesananPage() {
     return items.some((i) => i.name.startsWith(item.name))
   }
 
-  function addLine(name: string, price: number, personal = 0) {
+  function addLine(
+    name: string,
+    price: number,
+    personal = 0,
+    consumptions: StockConsumption[] = []
+  ) {
     setItems((prev) => {
       const idx = prev.findIndex((p) => p.name === name)
       if (idx >= 0) {
@@ -151,7 +209,7 @@ export function InputPesananPage() {
             : p
         )
       }
-      return [...prev, { name, qty: 1, price, personal }]
+      return [...prev, { name, qty: 1, price, personal, consumptions }]
     })
   }
 
@@ -180,7 +238,16 @@ export function InputPesananPage() {
       selectedItem.cutType === "percent"
         ? (unitPrice * selectedItem.cutValue) / 100
         : selectedItem.cutValue
-    addLine(name, unitPrice, cut)
+    const consumptions: StockConsumption[] = []
+    if (selectedItem.stockId && (selectedItem.stockPerUnit ?? 0) > 0) {
+      consumptions.push({ stockId: selectedItem.stockId, perUnit: selectedItem.stockPerUnit! })
+    }
+    for (const opt of opts) {
+      if (opt.stockId && (opt.stockPerUnit ?? 0) > 0) {
+        consumptions.push({ stockId: opt.stockId, perUnit: opt.stockPerUnit! })
+      }
+    }
+    addLine(name, unitPrice, cut, consumptions)
     setSelectedItem(null)
   }
 
@@ -195,7 +262,6 @@ export function InputPesananPage() {
   function submit() {
     if (items.length === 0) return
     if (customerType === "umum" && !guestName.trim()) return
-    if (personalTotal > 0) addPersonal(personalTotal)
     const newId = String(Math.floor(Math.random() * 9000 + 1000))
     const today = new Date().toLocaleDateString("id-ID", {
       day: "2-digit",
@@ -208,13 +274,21 @@ export function InputPesananPage() {
         customer: invoiceCustomer,
         service: invoiceItems.map((i) => i.name).join(", "),
         date: today,
-        deadline: "Hari ini",
+        deadline: deadlineLabel(deadline),
         amount: total,
         status: "Menunggu",
         note: concept.trim() || undefined,
+        paid,
+        method,
+        personalTotal,
       },
       ...getOrders(),
     ])
+    consumeStock(
+      items.flatMap((i) =>
+        (i.consumptions ?? []).map((c) => ({ stockId: c.stockId, qty: i.qty * c.perUnit }))
+      )
+    )
     setSavedId(newId)
     setInvoiceOpen(false)
     setReceiptOpen(true)
@@ -225,6 +299,7 @@ export function InputPesananPage() {
     setGuestName("")
     setGuestPhone("")
     setConcept("")
+    setDeadline(isoToday())
     setDiscount("0")
     setCash("")
     setPayMode("lunas")
@@ -235,13 +310,21 @@ export function InputPesananPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <PageHeader title="Kasir POS" subtitle="Buat pesanan baru" />
+    <PageLayout
+      header={
+        <>
+          <PageTopBar className="lg:hidden">
+            <PageHeader title="Kasir POS" subtitle="Buat pesanan baru" />
+          </PageTopBar>
 
-      <PageToolbar title="Kasir POS" subtitle="Buat pesanan baru" />
+          <PageToolbar title="Kasir POS" subtitle="Buat pesanan baru" />
+        </>
+      }
+      fill
+    >
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">Jelajahi Kategori</h2>
@@ -300,6 +383,7 @@ export function InputPesananPage() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((item) => {
               const selected = isSelected(item)
+              const stock = item.stockId ? stockMap.get(item.stockId) : undefined
               return (
                 <div
                   key={item.id}
@@ -338,6 +422,15 @@ export function InputPesananPage() {
                     </span>
                   </p>
 
+                  {stock && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Stok {stock.name}:{" "}
+                      <span className={stock.qty < stock.minQty ? "font-semibold text-warning" : ""}>
+                        {stock.qty} {stock.unit}
+                      </span>
+                    </p>
+                  )}
+
                   <div className="mt-3">
                     <Button
                       size="sm"
@@ -353,25 +446,47 @@ export function InputPesananPage() {
           </div>
         </div>
 
-        <div>
+        <div className="lg:min-h-0">
           <div
             className={cn(
-              "sticky top-8 flex flex-col gap-4",
-              "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[88svh] max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-[20px] max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:p-4 max-lg:shadow-soft max-lg:transition-transform",
+              "flex flex-col gap-4 lg:h-full lg:min-h-0",
+              "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[88svh] max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-[20px] max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:p-4 max-lg:pb-8 max-lg:shadow-soft max-lg:transition-transform",
               invoiceOpen
                 ? "max-lg:translate-y-0"
                 : "max-lg:invisible max-lg:translate-y-full"
             )}
+            style={{
+              transform: invoiceOpen && dragY ? `translateY(${dragY}px)` : undefined,
+            }}
           >
             <button
               type="button"
-              onClick={() => setInvoiceOpen(false)}
-              className="self-end text-xs text-muted-foreground lg:hidden"
+              aria-label="Geser ke bawah untuk menutup"
+              onPointerDown={onHandleDown}
+              onPointerMove={onHandleMove}
+              onPointerUp={onHandleUp}
+              onPointerCancel={onHandleUp}
+              className="flex h-6 w-full touch-none items-center justify-center pb-1 lg:hidden"
             >
-              Tutup
+              <span className="h-1.5 w-10 rounded-full bg-muted-foreground/30" />
             </button>
-            <Card title="Invoice">
-              <div className="space-y-3 pr-1 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+            <Card
+              title="Invoice"
+              className="lg:flex-1 lg:min-h-0"
+              footer={
+                <Button
+                  className="h-12 w-full"
+                  disabled={
+                    items.length === 0 ||
+                    (customerType === "umum" && !guestName.trim())
+                  }
+                  onClick={submit}
+                >
+                  Proses Order & Cetak Nota
+                </Button>
+              }
+            >
+              <div className="space-y-3 pr-1">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">
                     {items.length} item dalam pesanan
@@ -478,6 +593,21 @@ export function InputPesananPage() {
                     value={concept}
                     onChange={(e) => setConcept(e.target.value)}
                     placeholder="Contoh: banner 3x1 full color"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="deadline">
+                    Deadline{" "}
+                    <span className="font-normal text-muted-foreground">(DD/MM/YY)</span>
+                  </Label>
+                  <Input
+                    id="deadline"
+                    type="date"
+                    min={isoToday()}
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="h-10"
                   />
                 </div>
 
@@ -708,17 +838,6 @@ export function InputPesananPage() {
                     </div>
                   )}
                 </div>
-
-                <Button
-                  className="h-12 w-full"
-                  disabled={
-                    items.length === 0 ||
-                    (customerType === "umum" && !guestName.trim())
-                  }
-                  onClick={submit}
-                >
-                  Proses Order & Cetak Nota
-                </Button>
               </div>
             </Card>
           </div>
@@ -859,6 +978,6 @@ export function InputPesananPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageLayout>
   )
 }

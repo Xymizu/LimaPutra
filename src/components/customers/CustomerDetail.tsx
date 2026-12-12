@@ -5,9 +5,9 @@ import type { Customer } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export function CustomerDetail({ customer }: { customer: Customer }) {
+export function CustomerDetail({ customer, className }: { customer: Customer; className?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className={cn("rounded-xl border border-border bg-card p-5", className)}>
       <div className="flex items-center gap-3">
         <div className="flex size-12 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
           {customer.name

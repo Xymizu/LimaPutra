@@ -2,6 +2,8 @@ import { useState } from "react"
 import { ArrowDownLeft, ArrowUpRight, Calendar, PackagePlus } from "lucide-react"
 
 import { PageHeader } from "@/components/layout/PageHeader"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { FilterChips } from "@/components/shared/FilterChips"
@@ -157,6 +159,7 @@ export function StokPage() {
       unit: selected.unit,
       type: moveType,
       qty,
+      price: selected.price,
       date: new Date().toLocaleDateString("id-ID", {
         day: "2-digit",
         month: "short",
@@ -174,56 +177,63 @@ export function StokPage() {
   )
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Stok" subtitle="Pantau persediaan bahan" />
+    <PageLayout
+      header={
+        <>
+          <PageToolbar title="Stok" subtitle="Pantau persediaan bahan">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Cari bahan..."
+              className="w-56"
+            />
+            <Button className="h-10 gap-2" onClick={openCreate}>
+              <PackagePlus className="size-4" />
+              Tambah Stok
+            </Button>
+          </PageToolbar>
 
-      <PageToolbar title="Stok" subtitle="Pantau persediaan bahan">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari bahan..."
-          className="w-56"
-        />
-        <Button className="h-10 gap-2" onClick={openCreate}>
-          <PackagePlus className="size-4" />
-          Tambah Stok
-        </Button>
-      </PageToolbar>
+          <PageTopBar className="order-2 lg:order-3 lg:mt-4">
+            <PageHeader title="Stok" subtitle="Pantau persediaan bahan" />
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder="Cari bahan..."
+                className="lg:hidden"
+              />
+              <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
+            </div>
+          </PageTopBar>
 
-      <div className="grid grid-cols-3 gap-3 lg:hidden">
-        <div className="min-w-0 rounded-xl border border-border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Item</p>
-          <p className="truncate text-base font-semibold">{items.length}</p>
-        </div>
-        <div className="min-w-0 rounded-xl border border-border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Menipis</p>
-          <p className="truncate text-base font-semibold text-warning">{lowCount}</p>
-        </div>
-        <div className="min-w-0 rounded-xl border border-border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Nilai</p>
-          <p className="truncate text-base font-semibold">{formatRupiah(nilaiStok)}</p>
-        </div>
-      </div>
+          <div className="order-3 mt-4 grid grid-cols-3 gap-3 lg:hidden">
+            <div className="min-w-0 rounded-xl border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Item</p>
+              <p className="truncate text-base font-semibold">{items.length}</p>
+            </div>
+            <div className="min-w-0 rounded-xl border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Menipis</p>
+              <p className="truncate text-base font-semibold text-warning">{lowCount}</p>
+            </div>
+            <div className="min-w-0 rounded-xl border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Nilai</p>
+              <p className="truncate text-base font-semibold">{formatRupiah(nilaiStok)}</p>
+            </div>
+          </div>
 
-      <div className="hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
-        <StatCard label="Total Item" value={String(items.length)} note="6 kategori" />
-        <StatCard label="Stok Menipis" value={String(lowCount)} note="perlu restock" />
-        <StatCard label="Nilai Stok" value={formatRupiah(nilaiStok)} note="+3% bulan ini" />
-        <StatCard label="Kategori" value="3" note="stabil" />
-      </div>
+          <div className="order-2 mt-4 hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
+            <StatCard label="Total Item" value={String(items.length)} note="6 kategori" />
+            <StatCard label="Stok Menipis" value={String(lowCount)} note="perlu restock" />
+            <StatCard label="Nilai Stok" value={formatRupiah(nilaiStok)} note="+3% bulan ini" />
+            <StatCard label="Kategori" value="3" note="stabil" />
+          </div>
+        </>
+      }
+      fill
+    >
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari bahan..."
-          className="lg:hidden"
-        />
-        <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2">
+      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
           {filtered.length === 0 ? (
             <EmptyState message="Bahan tidak ditemukan." />
           ) : (
@@ -234,92 +244,91 @@ export function StokPage() {
                 active={item.id === selected?.id}
                 onClick={() => {
                   setSelected(item)
-                  setSheetOpen(true)
+                  if (!window.matchMedia("(min-width: 1024px)").matches) setSheetOpen(true)
                 }}
               />
             ))
           )}
-        </div>
-        <div className="hidden min-w-0 lg:block">
-          <div className="sticky top-8">
-            {selected && (
-              <StockDetail
-                item={selected}
-                onEdit={() => openEdit(selected)}
-                onDelete={() => remove(selected)}
-                onMoveIn={() => setMoveType("in")}
-                onMoveOut={() => setMoveType("out")}
+
+          <div className="mt-3 rounded-xl border border-border bg-card">
+            <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold">Riwayat Stok</h2>
+                <span className="text-xs text-muted-foreground">
+                  {filteredMovements.length} pergerakan
+                </span>
+              </div>
+              <Input
+                type="date"
+                value={historyDate}
+                onChange={(e) => setHistoryDate(e.target.value)}
+                className="h-9 w-full sm:w-40"
               />
+            </div>
+            {filteredMovements.length === 0 ? (
+              <p className="p-5 text-center text-sm text-muted-foreground">
+                {movements.length === 0
+                  ? "Belum ada riwayat masuk / keluar."
+                  : "Tidak ada riwayat pada tanggal itu."}
+              </p>
+            ) : (
+              <div className="max-h-80 divide-y divide-border overflow-y-auto">
+                {filteredMovements.map((m) => {
+                  const isIn = m.type === "in"
+                  const Icon = isIn ? ArrowDownLeft : ArrowUpRight
+                  return (
+                    <div key={m.id} className="flex items-center gap-3 px-4 py-3">
+                      <div
+                        className={cn(
+                          "flex size-9 shrink-0 items-center justify-center rounded-full",
+                          isIn
+                            ? "bg-success-soft text-success"
+                            : "bg-destructive/10 text-destructive"
+                        )}
+                      >
+                        <Icon className="size-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{m.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {isIn ? "Barang masuk" : "Barang keluar"}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p
+                          className={cn(
+                            "text-sm font-semibold",
+                            isIn ? "text-success" : "text-destructive"
+                          )}
+                        >
+                          {isIn ? "+" : "-"}
+                          {m.qty}
+                          {m.unit ? ` ${m.unit}` : ""}
+                        </p>
+                        <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+                          <Calendar className="size-3" />
+                          {m.date || "-"}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             )}
           </div>
         </div>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card">
-        <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold">Riwayat Stok</h2>
-            <span className="text-xs text-muted-foreground">
-              {filteredMovements.length} pergerakan
-            </span>
-          </div>
-          <Input
-            type="date"
-            value={historyDate}
-            onChange={(e) => setHistoryDate(e.target.value)}
-            className="h-9 w-full sm:w-40"
-          />
+        <div className="hidden min-h-0 min-w-0 lg:block">
+          {selected && (
+            <StockDetail
+              item={selected}
+              onEdit={() => openEdit(selected)}
+              onDelete={() => remove(selected)}
+              onMoveIn={() => setMoveType("in")}
+              onMoveOut={() => setMoveType("out")}
+              className="lg:h-full lg:pb-6"
+            />
+          )}
         </div>
-        {filteredMovements.length === 0 ? (
-          <p className="p-5 text-center text-sm text-muted-foreground">
-            {movements.length === 0
-              ? "Belum ada riwayat masuk / keluar."
-              : "Tidak ada riwayat pada tanggal itu."}
-          </p>
-        ) : (
-          <div className="max-h-80 divide-y divide-border overflow-y-auto">
-            {filteredMovements.map((m) => {
-              const isIn = m.type === "in"
-              const Icon = isIn ? ArrowDownLeft : ArrowUpRight
-              return (
-                <div key={m.id} className="flex items-center gap-3 px-4 py-3">
-                  <div
-                    className={cn(
-                      "flex size-9 shrink-0 items-center justify-center rounded-full",
-                      isIn
-                        ? "bg-success-soft text-success"
-                        : "bg-destructive/10 text-destructive"
-                    )}
-                  >
-                    <Icon className="size-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {isIn ? "Barang masuk" : "Barang keluar"}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p
-                      className={cn(
-                        "text-sm font-semibold",
-                        isIn ? "text-success" : "text-destructive"
-                      )}
-                    >
-                      {isIn ? "+" : "-"}
-                      {m.qty}
-                      {m.unit ? ` ${m.unit}` : ""}
-                    </p>
-                    <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
-                      <Calendar className="size-3" />
-                      {m.date || "-"}
-                    </p>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -327,7 +336,7 @@ export function StokPage() {
           <SheetHeader>
             <SheetTitle>Detail Stok</SheetTitle>
           </SheetHeader>
-          <div className="px-6 pb-6">
+          <div className="px-6 pb-12">
             <StockDetail
               item={selected ?? { id: "", name: "", category: "", unit: "", qty: 0, minQty: 0, price: 0 }}
               onEdit={() => {
@@ -488,6 +497,6 @@ export function StokPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageLayout>
   )
 }

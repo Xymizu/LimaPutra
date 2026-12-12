@@ -4,7 +4,15 @@ import { Separator } from "@/components/ui/separator"
 import { formatRupiah } from "@/lib/format"
 import { getSettings } from "@/lib/settings"
 
-export type ReceiptItem = { name: string; qty: number; price: number; personal?: number }
+export type StockConsumption = { stockId: string; perUnit: number }
+
+export type ReceiptItem = {
+  name: string
+  qty: number
+  price: number
+  personal?: number
+  consumptions?: StockConsumption[]
+}
 
 export function Receipt({
   orderId,

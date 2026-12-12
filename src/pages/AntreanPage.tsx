@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react"
 
 import { PageHeader } from "@/components/layout/PageHeader"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
 import { OrderDetail } from "@/components/orders/OrderDetail"
 import { OrderListItem } from "@/components/orders/OrderListItem"
 import { EmptyState } from "@/components/shared/EmptyState"
@@ -111,37 +113,58 @@ export function AntreanPage() {
   )
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Antrean" subtitle="Daftar orderan berdasarkan urutan & deadline" />
+    <PageLayout
+      header={
+        <>
+          <PageToolbar title="Antrean" subtitle="Daftar orderan berdasarkan urutan & deadline">
+            {controls}
+          </PageToolbar>
 
-      <PageToolbar title="Antrean" subtitle="Daftar orderan berdasarkan urutan & deadline">
-        {controls}
-      </PageToolbar>
+          <PageTopBar className="lg:hidden">
+            <PageHeader title="Antrean" subtitle="Daftar orderan berdasarkan urutan & deadline" />
+            <div className="flex flex-col gap-3">{controls}</div>
+          </PageTopBar>
+        </>
+      }
+      fill
+    >
 
-      <div className="flex flex-col gap-3 lg:hidden">{controls}</div>
-
-      {queue.length === 0 ? (
-        <EmptyState message="Orderan tidak ditemukan." />
-      ) : (
-        <div className="flex flex-col gap-2">
-          {queue.map((order, index) => (
-            <div key={order.id} className="flex items-center gap-3">
-              <span className="w-6 shrink-0 text-center text-sm font-semibold text-muted-foreground">
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <OrderListItem
-                  order={order}
-                  onClick={() => {
-                    setSelected(order)
-                    setOpen(true)
-                  }}
-                />
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
+          {queue.length === 0 ? (
+            <EmptyState message="Orderan tidak ditemukan." />
+          ) : (
+            queue.map((order, index) => (
+              <div key={order.id} className="flex items-center gap-3">
+                <span className="w-6 shrink-0 text-center text-sm font-semibold text-muted-foreground">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <OrderListItem
+                    order={order}
+                    active={order.id === selected?.id}
+                    onClick={() => {
+                      setSelected(order)
+                      if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(true)
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
-      )}
+        <div className="hidden min-h-0 min-w-0 lg:block">
+          {selected ? (
+            <OrderDetail
+              order={selected}
+              onStatusChange={changeStatus}
+              className="lg:h-full lg:pb-6"
+            />
+          ) : (
+            <EmptyState message="Pilih pesanan untuk melihat detail." />
+          )}
+        </div>
+      </div>
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full">
@@ -149,12 +172,10 @@ export function AntreanPage() {
             <SheetTitle>Detail Pesanan</SheetTitle>
           </SheetHeader>
           <div className="px-6 pb-6">
-            {selected && (
-              <OrderDetail order={selected} onStatusChange={changeStatus} />
-            )}
+            {selected && <OrderDetail order={selected} onStatusChange={changeStatus} />}
           </div>
         </SheetContent>
       </Sheet>
-    </div>
+    </PageLayout>
   )
 }

@@ -1,9 +1,17 @@
-import { ChevronRight, ClipboardList } from "lucide-react"
+import { ChevronRight, ClipboardList, Clock } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
 import type { RecentOrder } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+// shortcut: only "Hari ini"/"Besok" colored, parse full date if more precision needed
+function deadlineStyle(deadline: string) {
+  const d = deadline.trim().toLowerCase()
+  if (d === "hari ini") return "bg-destructive/10 text-destructive"
+  if (d === "besok") return "bg-warning-soft text-warning"
+  return "bg-muted text-muted-foreground"
+}
 
 export function OrderListItem({
   order,
@@ -30,8 +38,19 @@ export function OrderListItem({
         <p className="truncate text-sm font-medium">
           Pesanan #{order.id} · {order.customer}
         </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {order.service} · {order.date} · Deadline {order.deadline}
+        <p className="flex min-w-0 items-center gap-1.5 text-xs">
+          <span className="min-w-0 truncate text-muted-foreground">
+            {order.service} · {order.date}
+          </span>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+              deadlineStyle(order.deadline)
+            )}
+          >
+            <Clock className="size-2.5" />
+            {order.deadline}
+          </span>
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">

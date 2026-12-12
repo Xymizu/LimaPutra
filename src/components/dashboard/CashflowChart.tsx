@@ -1,8 +1,8 @@
-import { dashboard } from "@/lib/data"
-
-const max = Math.max(...dashboard.chart.flatMap((d) => [d.in, d.out]))
+import { getChart } from "@/lib/finance"
 
 export function CashflowChart() {
+  const chart = getChart()
+  const max = Math.max(1, ...chart.flatMap((d) => [d.in, d.out]))
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between">
@@ -17,8 +17,8 @@ export function CashflowChart() {
         </div>
       </div>
       <div className="mt-6 flex h-56 items-end justify-between gap-3">
-        {dashboard.chart.map((d) => (
-          <div key={d.day} className="flex h-full flex-1 flex-col items-center gap-2">
+        {chart.map((d, i) => (
+          <div key={i} className="flex h-full flex-1 flex-col items-center gap-2">
             <div className="flex h-full w-full items-end justify-center gap-1">
               <div
                 className="w-2.5 rounded-t bg-primary"

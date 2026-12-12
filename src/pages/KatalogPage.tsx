@@ -3,6 +3,8 @@ import { ImageIcon, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { StatCard } from "@/components/dashboard/StatCard"
 import { PageHeader } from "@/components/layout/PageHeader"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
 import { FilterChips } from "@/components/shared/FilterChips"
 import { PageToolbar } from "@/components/shared/PageToolbar"
 import { Button } from "@/components/ui/button"
@@ -31,7 +33,9 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getCatalog, saveCatalog, type CatalogItem } from "@/lib/catalog"
+import type { StockItem } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
+import { getStock } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
 const filterOptions = ["Semua", "Cetak", "Apparel", "Finishing"] as const
@@ -44,10 +48,12 @@ type FormState = {
   category: string
   unit: string
   price: string
-  options: { name: string; price: string }[]
+  options: { name: string; price: string; stockId: string; stockPerUnit: string }[]
   cutType: "percent" | "nominal"
   cutValue: string
   image: string
+  stockId: string
+  stockPerUnit: string
 }
 
 const emptyForm: FormState = {
@@ -59,14 +65,19 @@ const emptyForm: FormState = {
   cutType: "percent",
   cutValue: "0",
   image: "",
+  stockId: "",
+  stockPerUnit: "1",
 }
 
 export function KatalogPage() {
   const [filter, setFilter] = useState<Filter>("Semua")
   const [items, setItems] = useState<CatalogItem[]>(getCatalog)
+  const [stockItems] = useState<StockItem[]>(getStock)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<CatalogItem | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
+
+  const stockMap = new Map(stockItems.map((s) => [s.id, s]))
 
   const filtered = items.filter(
     (c) => filter === "Semua" || c.category === filter
@@ -93,10 +104,17 @@ export function KatalogPage() {
       category: item.category,
       unit: item.unit,
       price: String(item.price),
-      options: item.options.map((o) => ({ name: o.name, price: String(o.price) })),
+      options: item.options.map((o) => ({
+        name: o.name,
+        price: String(o.price),
+        stockId: o.stockId ?? "",
+        stockPerUnit: String(o.stockPerUnit ?? 1),
+      })),
       cutType: item.cutType,
       cutValue: String(item.cutValue),
       image: item.image ?? "",
+      stockId: item.stockId ?? "",
+      stockPerUnit: String(item.stockPerUnit ?? 1),
     })
     setOpen(true)
   }
@@ -108,7 +126,12 @@ export function KatalogPage() {
     const name = form.name.trim()
     const options = form.options
       .filter((o) => o.name.trim())
-      .map((o) => ({ name: o.name.trim(), price: Math.max(Number(o.price) || 0, 0) }))
+      .map((o) => ({
+        name: o.name.trim(),
+        price: Math.max(Number(o.price) || 0, 0),
+        stockId: o.stockId || undefined,
+        stockPerUnit: o.stockId ? Math.max(Number(o.stockPerUnit) || 0, 0) : 0,
+      }))
     const data = {
       name,
       category: form.category,
@@ -118,6 +141,8 @@ export function KatalogPage() {
       cutType: form.cutType,
       cutValue: Math.max(Number(form.cutValue) || 0, 0),
       image: form.image,
+      stockId: form.stockId || undefined,
+      stockPerUnit: form.stockId ? Math.max(Number(form.stockPerUnit) || 0, 0) : 0,
     }
     if (editing) {
       persist(items.map((c) => (c.id === editing.id ? { ...c, ...data } : c)))
@@ -133,23 +158,29 @@ export function KatalogPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Katalog & Harga" subtitle="Kelola layanan" />
+    <PageLayout
+      header={
+        <>
+          <PageToolbar title="Katalog & Harga" subtitle="Kelola layanan & harga">
+            <Button className="h-10 gap-2" onClick={openCreate}>
+              <Plus className="size-4" />
+              Tambah Layanan
+            </Button>
+          </PageToolbar>
 
-      <PageToolbar title="Katalog & Harga" subtitle="Kelola layanan & harga">
-        <Button className="h-10 gap-2" onClick={openCreate}>
-          <Plus className="size-4" />
-          Tambah Layanan
-        </Button>
-      </PageToolbar>
+          <PageTopBar className="lg:mt-4">
+            <PageHeader title="Katalog & Harga" subtitle="Kelola layanan" />
+            <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
+          </PageTopBar>
 
-      <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
-
-      <div className="hidden grid-cols-3 gap-4 lg:grid">
-        <StatCard label="Total Layanan" value={String(items.length)} note="layanan aktif" />
-        <StatCard label="Kategori" value="3" note="Cetak, Apparel, Finishing" />
-        <StatCard label="Rata-rata Harga" value={formatRupiah(avg)} note="per satuan" />
-      </div>
+          <div className="mt-4 hidden grid-cols-3 gap-4 lg:grid">
+            <StatCard label="Total Layanan" value={String(items.length)} note="layanan aktif" />
+            <StatCard label="Kategori" value="3" note="Cetak, Apparel, Finishing" />
+            <StatCard label="Rata-rata Harga" value={formatRupiah(avg)} note="per satuan" />
+          </div>
+        </>
+      }
+    >
 
       <div className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -167,7 +198,9 @@ export function KatalogPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((item) => (
+            {filtered.map((item) => {
+              const linked = item.stockId ? stockMap.get(item.stockId) : undefined
+              return (
               <TableRow key={item.id}>
                 <TableCell className="max-w-[240px] font-medium">
                   <div className="flex min-w-0 items-center gap-2">
@@ -182,7 +215,14 @@ export function KatalogPage() {
                         <ImageIcon className="size-4 text-muted-foreground" />
                       </span>
                     )}
-                    <span className="truncate">{item.name}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate">{item.name}</span>
+                      {linked && (
+                        <span className="block truncate text-xs font-normal text-muted-foreground">
+                          {linked.name} · sisa {linked.qty} {linked.unit}
+                        </span>
+                      )}
+                    </span>
                   </div>
                 </TableCell>
                 <TableCell>
@@ -208,13 +248,16 @@ export function KatalogPage() {
                   </div>
                 </TableCell>
               </TableRow>
-            ))}
+              )
+            })}
           </TableBody>
         </Table>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
-        {filtered.map((item) => (
+        {filtered.map((item) => {
+          const linked = item.stockId ? stockMap.get(item.stockId) : undefined
+          return (
           <div
             key={item.id}
             className="flex flex-col rounded-xl border border-border bg-card p-4"
@@ -231,6 +274,11 @@ export function KatalogPage() {
             </span>
             <p className="mt-3 font-semibold">{item.name}</p>
             <p className="text-xs text-muted-foreground">per {item.unit}</p>
+            {linked && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Bahan: {linked.name} · sisa {linked.qty} {linked.unit}
+              </p>
+            )}
             <div className="mt-4 flex items-center justify-between">
               <span className="text-lg font-bold">{formatRupiah(item.price)}</span>
               <div className="flex gap-1">
@@ -248,7 +296,8 @@ export function KatalogPage() {
               </div>
             </div>
           </div>
-        ))}
+          )
+        })}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -357,6 +406,58 @@ export function KatalogPage() {
               />
             </div>
 
+            <div className="space-y-1.5 rounded-lg border border-dashed border-border p-3">
+              <Label>Bahan dari Stok (opsional)</Label>
+              <Select
+                value={form.stockId || "none"}
+                onValueChange={(v) =>
+                  setForm((f) => ({ ...f, stockId: v === "none" ? "" : v }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Tidak memakai stok" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Tidak memakai stok</SelectItem>
+                  {stockItems.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name} · sisa {s.qty} {s.unit}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {form.stockId ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="cat-stock-per" className="text-xs">
+                      Pemakaian per {form.unit}
+                    </Label>
+                    <Input
+                      id="cat-stock-per"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={form.stockPerUnit}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, stockPerUnit: e.target.value }))
+                      }
+                      className="h-9 w-24"
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      {stockMap.get(form.stockId)?.unit ?? ""}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Stok berkurang otomatis saat pesanan dibuat.
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Hubungkan ke bahan di halaman Stok, mis. kertas untuk layanan cetak.
+                </p>
+              )}
+            </div>
+
             <div className="space-y-1.5">
               <Label>Potongan Pribadi</Label>
               <div className="flex gap-2">
@@ -402,7 +503,7 @@ export function KatalogPage() {
                   onClick={() =>
                     setForm((f) => ({
                       ...f,
-                      options: [...f.options, { name: "", price: "0" }],
+                      options: [...f.options, { name: "", price: "0", stockId: "", stockPerUnit: "1" }],
                     }))
                   }
                 >
@@ -416,60 +517,107 @@ export function KatalogPage() {
                 </p>
               ) : (
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="flex-1">Nama Opsi</span>
-                    <span className="w-28 text-right">Harga (Rp)</span>
-                    <span className="size-7 shrink-0" />
-                  </div>
                   {form.options.map((opt, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <Input
-                        value={opt.name}
-                        onChange={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            options: f.options.map((o, x) =>
-                              x === i ? { ...o, name: e.target.value } : o
-                            ),
-                          }))
-                        }
-                        placeholder="Nama opsi"
-                        className="h-9 flex-1"
-                      />
-                      <div className="relative w-28 shrink-0">
-                        <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-muted-foreground">
-                          Rp
-                        </span>
+                    <div
+                      key={i}
+                      className="space-y-2 rounded-lg border border-border bg-muted/30 p-2"
+                    >
+                      <div className="flex items-center gap-2">
                         <Input
-                          type="number"
-                          min={0}
-                          value={opt.price}
+                          value={opt.name}
                           onChange={(e) =>
                             setForm((f) => ({
                               ...f,
                               options: f.options.map((o, x) =>
-                                x === i ? { ...o, price: e.target.value } : o
+                                x === i ? { ...o, name: e.target.value } : o
                               ),
                             }))
                           }
-                          placeholder="0"
-                          className="h-9 pl-8 text-right"
+                          placeholder="Nama opsi"
+                          className="h-9 flex-1"
                         />
+                        <div className="relative w-28 shrink-0">
+                          <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-muted-foreground">
+                            Rp
+                          </span>
+                          <Input
+                            type="number"
+                            min={0}
+                            value={opt.price}
+                            onChange={(e) =>
+                              setForm((f) => ({
+                                ...f,
+                                options: f.options.map((o, x) =>
+                                  x === i ? { ...o, price: e.target.value } : o
+                                ),
+                              }))
+                            }
+                            placeholder="0"
+                            className="h-9 pl-8 text-right"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          className="shrink-0 text-muted-foreground hover:text-destructive"
+                          onClick={() =>
+                            setForm((f) => ({
+                              ...f,
+                              options: f.options.filter((_, x) => x !== i),
+                            }))
+                          }
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
                       </div>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        className="shrink-0 text-muted-foreground hover:text-destructive"
-                        onClick={() =>
-                          setForm((f) => ({
-                            ...f,
-                            options: f.options.filter((_, x) => x !== i),
-                          }))
-                        }
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={opt.stockId || "none"}
+                          onValueChange={(v) =>
+                            setForm((f) => ({
+                              ...f,
+                              options: f.options.map((o, x) =>
+                                x === i ? { ...o, stockId: v === "none" ? "" : v } : o
+                              ),
+                            }))
+                          }
+                        >
+                          <SelectTrigger className="h-8 flex-1">
+                            <SelectValue placeholder="Bahan dari stok" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">Tanpa bahan stok</SelectItem>
+                            {stockItems.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>
+                                {s.name} · sisa {s.qty} {s.unit}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {opt.stockId && (
+                          <>
+                            <Input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={opt.stockPerUnit}
+                              onChange={(e) =>
+                                setForm((f) => ({
+                                  ...f,
+                                  options: f.options.map((o, x) =>
+                                    x === i ? { ...o, stockPerUnit: e.target.value } : o
+                                  ),
+                                }))
+                              }
+                              className="h-8 w-20 shrink-0"
+                            />
+                            <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                              {stockMap.get(opt.stockId)?.unit ?? ""}/unit
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -492,6 +640,6 @@ export function KatalogPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageLayout>
   )
 }

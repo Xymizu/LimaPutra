@@ -1,5 +1,7 @@
-export type ThemeMode = "light" | "dark"
+import { enqueueSettings } from "@/lib/outbox"
 
+export type ThemeMode = "light" | "dark"
+export type AccentTheme = "blue" | "violet" | "emerald" | "teal" | "orange" | "rose"
 export type ReceiptSettings = {
   footerText: string
   showStamp: boolean
@@ -7,17 +9,28 @@ export type ReceiptSettings = {
   showNote: boolean
 }
 
+export const accentThemes: { value: AccentTheme; label: string; swatch: string }[] = [
+  { value: "blue", label: "Biru", swatch: "#3b82f6" },
+  { value: "violet", label: "Ungu", swatch: "#8b5cf6" },
+  { value: "emerald", label: "Hijau", swatch: "#10b981" },
+  { value: "teal", label: "Toska", swatch: "#14b8a6" },
+  { value: "orange", label: "Jingga", swatch: "#f97316" },
+  { value: "rose", label: "Merah", swatch: "#f43f5e" },
+]
+
 export type Settings = {
   adminName: string
   theme: ThemeMode
+  accent: AccentTheme
   receipt: ReceiptSettings
 }
 
 const KEY = "ledger.settings"
 
 const defaults: Settings = {
-  adminName: "Budi Santoso",
+  adminName: "Admin",
   theme: "light",
+  accent: "blue",
   receipt: {
     footerText: "Terima kasih atas pesanan Anda.",
     showStamp: true,
@@ -43,10 +56,15 @@ export function getSettings(): Settings {
 
 export function saveSettings(settings: Settings) {
   localStorage.setItem(KEY, JSON.stringify(settings))
+  enqueueSettings(settings as unknown as Record<string, unknown>)
 }
 
 export function applyTheme(theme: ThemeMode) {
   document.documentElement.classList.toggle("dark", theme === "dark")
+}
+
+export function applyAccent(accent: AccentTheme) {
+  document.documentElement.dataset.accent = accent
 }
 
 export function initials(name: string) {

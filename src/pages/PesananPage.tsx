@@ -5,6 +5,8 @@ import { Plus } from "lucide-react"
 import { OrderDetail } from "@/components/orders/OrderDetail"
 import { OrderListItem } from "@/components/orders/OrderListItem"
 import { PageHeader } from "@/components/layout/PageHeader"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { FilterChips } from "@/components/shared/FilterChips"
 import { PageToolbar } from "@/components/shared/PageToolbar"
@@ -21,7 +23,7 @@ export function PesananPage() {
   const [list, setList] = useState<RecentOrder[]>(getOrders)
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<StatusFilter>("Semua")
-  const [selected, setSelected] = useState<RecentOrder>(list[0])
+  const [selected, setSelected] = useState<RecentOrder | null>(list[0] ?? null)
   const [open, setOpen] = useState(false)
 
   const filtered = list.filter((o) => {
@@ -34,42 +36,52 @@ export function PesananPage() {
   })
 
   function changeStatus(next: OrderStatus) {
+    if (!selected) return
     const updated = list.map((o) => (o.id === selected.id ? { ...o, status: next } : o))
     setList(updated)
     saveOrders(updated)
-    setSelected((s) => ({ ...s, status: next }))
+    setSelected((s) => (s ? { ...s, status: next } : s))
   }
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Pesanan" subtitle="Kelola semua pesanan" />
+    <PageLayout
+      header={
+        <>
+          <PageToolbar title="Pesanan" subtitle="Kelola semua pesanan">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Cari pesanan..."
+              className="w-56"
+            />
+            <Button asChild className="h-10 gap-2">
+              <Link to="/input-pesanan">
+                <Plus className="size-4" />
+                Pesanan Baru
+              </Link>
+            </Button>
+          </PageToolbar>
 
-      <PageToolbar title="Pesanan" subtitle="Kelola semua pesanan">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari pesanan..."
-          className="w-56"
-        />
-        <Button asChild className="h-10 gap-2">
-          <Link to="/input-pesanan">
-            <Plus className="size-4" />
-            Pesanan Baru
-          </Link>
-        </Button>
-      </PageToolbar>
+          <PageTopBar className="lg:mt-4">
+            <PageHeader title="Pesanan" subtitle="Kelola semua pesanan" />
 
-      <SearchInput
-        value={query}
-        onChange={setQuery}
-        placeholder="Cari pesanan..."
-        className="lg:hidden"
-      />
+            <div className="flex flex-col gap-3">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder="Cari pesanan..."
+                className="lg:hidden"
+              />
+              <FilterChips options={statusOptions} value={status} onChange={setStatus} />
+            </div>
+          </PageTopBar>
+        </>
+      }
+      fill
+    >
 
-      <FilterChips options={statusOptions} value={status} onChange={setStatus} />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
           {filtered.length === 0 ? (
             <EmptyState message="Pesanan tidak ditemukan." />
           ) : (
@@ -77,19 +89,25 @@ export function PesananPage() {
               <OrderListItem
                 key={order.id}
                 order={order}
-                active={order.id === selected.id}
+                active={order.id === selected?.id}
                 onClick={() => {
                   setSelected(order)
-                  setOpen(true)
+                  if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(true)
                 }}
               />
             ))
           )}
         </div>
-        <div className="hidden min-w-0 lg:block">
-          <div className="sticky top-8">
-            <OrderDetail order={selected} onStatusChange={changeStatus} />
-          </div>
+        <div className="hidden min-h-0 min-w-0 lg:block">
+          {selected ? (
+            <OrderDetail
+              order={selected}
+              onStatusChange={changeStatus}
+              className="lg:h-full lg:pb-6"
+            />
+          ) : (
+            <EmptyState message="Pilih pesanan untuk melihat detail." />
+          )}
         </div>
       </div>
 
@@ -98,11 +116,11 @@ export function PesananPage() {
           <SheetHeader>
             <SheetTitle>Detail Pesanan</SheetTitle>
           </SheetHeader>
-          <div className="px-6 pb-6">
-            <OrderDetail order={selected} onStatusChange={changeStatus} />
+          <div className="px-6 pb-12">
+            {selected && <OrderDetail order={selected} onStatusChange={changeStatus} />}
           </div>
         </SheetContent>
       </Sheet>
-    </div>
+    </PageLayout>
   )
 }

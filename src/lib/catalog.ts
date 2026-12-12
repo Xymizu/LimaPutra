@@ -1,4 +1,5 @@
-import { catalog as seed, type CatalogItem } from "@/lib/data"
+import type { CatalogItem } from "@/lib/data"
+import { enqueueDiff } from "@/lib/outbox"
 
 export type { CatalogItem }
 
@@ -18,11 +19,13 @@ export function getCatalog(): CatalogItem[] {
       }))
     }
   } catch {
-    // fall through to seed
+    // ignore corrupt cache
   }
-  return seed
+  return []
 }
 
 export function saveCatalog(items: CatalogItem[]) {
+  const prev = getCatalog()
   localStorage.setItem(KEY, JSON.stringify(items))
+  enqueueDiff("catalog", prev, items)
 }

@@ -2,18 +2,26 @@ import { useState } from "react"
 import { Moon, Sun } from "lucide-react"
 
 import { PageHeader } from "@/components/layout/PageHeader"
+import { PageLayout } from "@/components/layout/PageLayout"
+import { PageTopBar } from "@/components/layout/PageTopBar"
 import { PageToolbar } from "@/components/shared/PageToolbar"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { pendingCount } from "@/lib/outbox"
 import {
+  accentThemes,
+  applyAccent,
   applyTheme,
   getSettings,
   initials,
   saveSettings,
+  type AccentTheme,
   type Settings,
   type ThemeMode,
 } from "@/lib/settings"
+import { syncNow, useSyncState } from "@/lib/sync"
 import { cn } from "@/lib/utils"
 
 function Section({
@@ -76,6 +84,43 @@ function Toggle({
   )
 }
 
+function SyncPanel() {
+  const { status, error, lastSyncedAt } = useSyncState()
+  const pending = pendingCount()
+  const labels = {
+    disabled: "Tidak aktif (env belum diisi)",
+    offline: "Offline",
+    syncing: "Menyinkronkan...",
+    error: "Sync gagal",
+    synced: "Tersinkron",
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-sm font-medium">
+          {labels[status]}
+          {pending > 0 && ` · ${pending} perubahan menunggu`}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {error
+            ? error
+            : lastSyncedAt
+              ? `Terakhir sync ${new Date(lastSyncedAt).toLocaleString("id-ID")}`
+              : "Belum pernah sync"}
+        </p>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => void syncNow()}
+        disabled={status === "syncing" || status === "disabled"}
+      >
+        Sync sekarang
+      </Button>
+    </div>
+  )
+}
+
 export function PengaturanPage() {
   const [settings, setSettings] = useState<Settings>(getSettings)
 
@@ -88,19 +133,31 @@ export function PengaturanPage() {
     setSettings(next)
     saveSettings(next)
     if (patch.theme) applyTheme(next.theme)
+    if (patch.accent) applyAccent(next.accent)
   }
 
   function setTheme(theme: ThemeMode) {
     update({ theme })
   }
 
-  return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Pengaturan" subtitle="Profil admin, tampilan & struk" />
+  function setAccent(accent: AccentTheme) {
+    update({ accent })
+  }
 
-      <PageToolbar title="Pengaturan" subtitle="Profil admin, tampilan & struk">
-        <span className="text-xs text-muted-foreground">Perubahan tersimpan otomatis</span>
-      </PageToolbar>
+  return (
+    <PageLayout
+      header={
+        <>
+          <PageTopBar className="lg:hidden">
+            <PageHeader title="Pengaturan" subtitle="Profil admin, tampilan & struk" />
+          </PageTopBar>
+
+          <PageToolbar title="Pengaturan" subtitle="Profil admin, tampilan & struk">
+            <span className="text-xs text-muted-foreground">Perubahan tersimpan otomatis</span>
+          </PageToolbar>
+        </>
+      }
+    >
 
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
         <Section title="Profil Admin" description="Nama yang tampil di sidebar dan struk.">
@@ -144,6 +201,37 @@ export function PengaturanPage() {
               </button>
             ))}
           </div>
+        </Section>
+
+        <Section title="Tema Warna" description="Warna aksen tombol, menu aktif, dan grafik.">
+          <div className="grid grid-cols-3 gap-2">
+            {accentThemes.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setAccent(option.value)}
+                className={cn(
+                  "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors",
+                  settings.accent === option.value
+                    ? "border-primary bg-accent text-accent-foreground"
+                    : "border-border text-muted-foreground hover:bg-muted"
+                )}
+              >
+                <span
+                  className="size-4 shrink-0 rounded-full ring-1 ring-black/10"
+                  style={{ backgroundColor: option.swatch }}
+                />
+                <span className="truncate">{option.label}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          title="Sinkronisasi"
+          description="Cadangkan data dan sinkron antar perangkat lewat Supabase."
+        >
+          <SyncPanel />
         </Section>
 
         <Section
@@ -190,6 +278,6 @@ export function PengaturanPage() {
           </div>
         </Section>
       </div>
-    </div>
+    </PageLayout>
   )
 }

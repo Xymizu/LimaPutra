@@ -1,19 +1,24 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import { Plus } from "lucide-react"
 
-import { BottomNav } from "@/components/layout/BottomNav"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { Button } from "@/components/ui/button"
+import { initSync, useSyncState } from "@/lib/sync"
 import { cn } from "@/lib/utils"
 
 const SIDEBAR_KEY = "ledger.sidebar.collapsed"
 
 export function AppShell() {
   const { pathname } = useLocation()
+  const { version } = useSyncState()
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(SIDEBAR_KEY) === "1"
   )
+
+  useEffect(() => {
+    initSync()
+  }, [])
 
   function toggle() {
     setCollapsed((prev) => {
@@ -36,16 +41,17 @@ export function AppShell() {
           collapsed ? "lg:pl-[76px]" : "lg:pl-[260px]"
         )}
       >
-        <main className="mx-auto max-w-[1280px] px-5 pt-5 pb-24 lg:px-8 lg:py-8">
-          <Outlet />
+        <main className="mx-auto flex h-svh max-w-[1280px] flex-col px-5 pt-5 pb-24 lg:px-8 lg:pt-8 lg:pb-8">
+          <div key={version} className="flex min-h-0 flex-1 flex-col">
+            <Outlet />
+          </div>
         </main>
       </div>
-      <BottomNav className="fixed inset-x-0 bottom-0 lg:hidden" />
       {pathname !== "/input-pesanan" && (
         <Button
           asChild
           size="lg"
-          className="fixed right-4 bottom-20 z-40 rounded-full shadow-lg lg:hidden"
+          className="fixed right-4 bottom-5 z-40 rounded-full shadow-lg lg:hidden"
         >
           <Link to="/input-pesanan">
             <Plus className="size-5" />
