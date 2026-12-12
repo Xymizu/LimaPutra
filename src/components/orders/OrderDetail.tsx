@@ -1,7 +1,16 @@
+import { useState } from "react"
 import { Printer } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
+import { PaymentBadge } from "@/components/PaymentBadge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -13,6 +22,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import type { OrderStatus, RecentOrder } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
+import { getPaid } from "@/lib/orders"
+import { printReceipt } from "@/lib/receipt"
 import { cn } from "@/lib/utils"
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -37,10 +48,12 @@ const statusList: OrderStatus[] = [
 export function OrderDetail({
   order,
   onStatusChange,
+  onPaidChange,
   className,
 }: {
   order: RecentOrder
   onStatusChange?: (status: OrderStatus) => void
+  onPaidChange?: (paid: number) => void
   className?: string
 }) {
   const initials = order.customer
@@ -51,14 +64,22 @@ export function OrderDetail({
     .toUpperCase()
   const stepIndex =
     order.status === "Selesai"
-      ? 2
+      ? 3
       : order.status === "Menunggu Diambil"
-        ? 3
+        ? 2
         : order.status === "Proses"
           ? 1
           : 0
-  const paid =
-    order.status === "Selesai" || order.status === "Menunggu Diambil" ? order.amount : 0
+  const paid = getPaid(order)
+  const [unpaidWarn, setUnpaidWarn] = useState(false)
+
+  function handleStatusChange(next: OrderStatus) {
+    if (next === "Selesai" && paid < order.amount) {
+      setUnpaidWarn(true)
+      return
+    }
+    onStatusChange?.(next)
+  }
 
   return (
     <div className={cn("flex flex-col gap-4 rounded-xl border border-border bg-card p-5", className)}>
@@ -76,7 +97,7 @@ export function OrderDetail({
           <Label>Ubah Status</Label>
           <Select
             value={order.status}
-            onValueChange={(v) => onStatusChange(v as OrderStatus)}
+            onValueChange={(v) => handleStatusChange(v as OrderStatus)}
           >
             <SelectTrigger>
               <SelectValue />
@@ -145,6 +166,10 @@ export function OrderDetail({
       )}
 
       <div className="rounded-xl border border-border p-3">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-sm font-medium">Pembayaran</span>
+          <PaymentBadge order={order} />
+        </div>
         <div className="flex items-center justify-between py-1 text-sm">
           <span className="text-muted-foreground">Total</span>
           <span className="font-semibold">{formatRupiah(order.amount)}</span>
@@ -160,17 +185,53 @@ export function OrderDetail({
             {formatRupiah(order.amount - paid)}
           </span>
         </div>
+        {onPaidChange && paid < order.amount && (
+          <Button
+            className="mt-2 w-full"
+            onClick={() => onPaidChange(order.amount)}
+          >
+            Tandai Lunas
+          </Button>
+        )}
       </div>
       </div>
 
       <Button
         variant="outline"
         className="w-full shrink-0 gap-2"
-        onClick={() => window.print()}
+        onClick={() => printReceipt(order)}
       >
         <Printer className="size-4" />
         Cetak Struk
       </Button>
+
+      <Dialog open={unpaidWarn} onOpenChange={setUnpaidWarn}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Customer Belum Lunas</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Pesanan #{order.id} belum lunas, sisa{" "}
+            <span className="font-semibold text-destructive">
+              {formatRupiah(order.amount - paid)}
+            </span>
+            . Tetap tandai selesai?
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUnpaidWarn(false)}>
+              Batal
+            </Button>
+            <Button
+              onClick={() => {
+                setUnpaidWarn(false)
+                onStatusChange?.("Selesai")
+              }}
+            >
+              Tetap Selesaikan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

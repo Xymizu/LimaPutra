@@ -35,12 +35,38 @@ export function PesananPage() {
     return matchQuery && matchStatus
   })
 
+  const isHistory = (o: RecentOrder) => o.status === "Selesai" || o.status === "Batal"
+  const activeOrders = filtered.filter((o) => !isHistory(o))
+  const historyOrders = filtered.filter(isHistory)
+
+  function renderOrder(order: RecentOrder) {
+    return (
+      <OrderListItem
+        key={order.id}
+        order={order}
+        active={order.id === selected?.id}
+        onClick={() => {
+          setSelected(order)
+          if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(true)
+        }}
+      />
+    )
+  }
+
   function changeStatus(next: OrderStatus) {
     if (!selected) return
     const updated = list.map((o) => (o.id === selected.id ? { ...o, status: next } : o))
     setList(updated)
     saveOrders(updated)
     setSelected((s) => (s ? { ...s, status: next } : s))
+  }
+
+  function changePaid(paid: number) {
+    if (!selected) return
+    const updated = list.map((o) => (o.id === selected.id ? { ...o, paid } : o))
+    setList(updated)
+    saveOrders(updated)
+    setSelected((s) => (s ? { ...s, paid } : s))
   }
 
   return (
@@ -85,17 +111,24 @@ export function PesananPage() {
           {filtered.length === 0 ? (
             <EmptyState message="Pesanan tidak ditemukan." />
           ) : (
-            filtered.map((order) => (
-              <OrderListItem
-                key={order.id}
-                order={order}
-                active={order.id === selected?.id}
-                onClick={() => {
-                  setSelected(order)
-                  if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(true)
-                }}
-              />
-            ))
+            <>
+              {activeOrders.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Sedang Diproses ({activeOrders.length})
+                  </h2>
+                  {activeOrders.map(renderOrder)}
+                </section>
+              )}
+              {historyOrders.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h2 className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Riwayat Selesai ({historyOrders.length})
+                  </h2>
+                  {historyOrders.map(renderOrder)}
+                </section>
+              )}
+            </>
           )}
         </div>
         <div className="hidden min-h-0 min-w-0 lg:block">
@@ -103,6 +136,7 @@ export function PesananPage() {
             <OrderDetail
               order={selected}
               onStatusChange={changeStatus}
+              onPaidChange={changePaid}
               className="lg:h-full lg:pb-6"
             />
           ) : (
@@ -117,7 +151,13 @@ export function PesananPage() {
             <SheetTitle>Detail Pesanan</SheetTitle>
           </SheetHeader>
           <div className="px-6 pb-12">
-            {selected && <OrderDetail order={selected} onStatusChange={changeStatus} />}
+            {selected && (
+              <OrderDetail
+                order={selected}
+                onStatusChange={changeStatus}
+                onPaidChange={changePaid}
+              />
+            )}
           </div>
         </SheetContent>
       </Sheet>

@@ -1,5 +1,6 @@
 import { ChevronRight, ClipboardList, Clock } from "lucide-react"
 
+import { PaymentBadge } from "@/components/PaymentBadge"
 import { StatusBadge } from "@/components/StatusBadge"
 import type { RecentOrder } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
@@ -55,7 +56,10 @@ export function OrderListItem({
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <p className="text-sm font-semibold">{formatRupiah(order.amount)}</p>
-        <StatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <PaymentBadge order={order} />
+          <StatusBadge status={order.status} />
+        </div>
       </div>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
     </button>

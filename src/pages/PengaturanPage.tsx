@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Moon, Sun } from "lucide-react"
 
 import { PageHeader } from "@/components/layout/PageHeader"
@@ -8,8 +8,16 @@ import { PageToolbar } from "@/components/shared/PageToolbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { pendingCount } from "@/lib/outbox"
+import type { PrinterInfo } from "@/lib/printer"
 import {
   accentThemes,
   applyAccent,
@@ -118,6 +126,92 @@ function SyncPanel() {
         Sync sekarang
       </Button>
     </div>
+  )
+}
+
+function PrinterPanel({
+  settings,
+  onChange,
+}: {
+  settings: Settings
+  onChange: (patch: Partial<Settings>) => void
+}) {
+  const api = window.limaputra
+  const [printers, setPrinters] = useState<PrinterInfo[]>([])
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!api) return
+    setLoading(true)
+    api
+      .listPrinters()
+      .then((list) => setPrinters(list))
+      .catch(() => setPrinters([]))
+      .finally(() => setLoading(false))
+  }, [api])
+
+  if (!api) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Cetak langsung (USB) tersedia di aplikasi desktop. Di browser, struk dicetak lewat
+        dialog print.
+      </p>
+    )
+  }
+
+  return (
+    <>
+      <div className="space-y-1.5">
+        <Label>Printer Struk</Label>
+        <Select
+          value={settings.printer.deviceName || "dialog"}
+          onValueChange={(v) =>
+            onChange({
+              printer: { ...settings.printer, deviceName: v === "dialog" ? "" : v },
+            })
+          }
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Pilih printer" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="dialog">Dialog print (default)</SelectItem>
+            {printers.map((p) => (
+              <SelectItem key={p.name} value={p.name}>
+                {p.displayName || p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {loading && <p className="text-xs text-muted-foreground">Memuat printer...</p>}
+        {!loading && printers.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            Tidak ada printer terdeteksi. Pastikan driver printer terpasang.
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Lebar Kertas</Label>
+        <div className="grid grid-cols-2 gap-2">
+          {([58, 80] as const).map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => onChange({ printer: { ...settings.printer, widthMm: w } })}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                settings.printer.widthMm === w
+                  ? "border-primary bg-accent text-accent-foreground"
+                  : "border-border text-muted-foreground hover:bg-muted"
+              )}
+            >
+              {w} mm
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -232,6 +326,13 @@ export function PengaturanPage() {
           description="Cadangkan data dan sinkron antar perangkat lewat Supabase."
         >
           <SyncPanel />
+        </Section>
+
+        <Section
+          title="Printer"
+          description="Pilih printer thermal dan lebar kertas untuk cetak langsung."
+        >
+          <PrinterPanel settings={settings} onChange={update} />
         </Section>
 
         <Section

@@ -14,6 +14,11 @@ export function getOrders(): RecentOrder[] {
   }
 }
 
+export function getPaid(order: RecentOrder): number {
+  if (typeof order.paid === "number") return order.paid
+  return order.status === "Selesai" || order.status === "Menunggu Diambil" ? order.amount : 0
+}
+
 export function saveOrders(orders: RecentOrder[]) {
   const prev = getOrders()
   localStorage.setItem(KEY, JSON.stringify(orders))

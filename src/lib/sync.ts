@@ -203,6 +203,7 @@ function applySettingsRow(row: Record<string, unknown>) {
       ...current.receipt,
       ...((row.receipt ?? {}) as Partial<ReceiptSettings>),
     },
+    printer: current.printer,
   }
   if (canonical(next) === canonical(current)) return false
   withSyncPaused(() => saveSettings(next))

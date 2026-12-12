@@ -74,10 +74,19 @@ export function AntreanPage() {
     setSelected((s) => (s ? { ...s, status } : s))
   }
 
+  function changePaid(paid: number) {
+    if (!selected) return
+    const next = list.map((o) => (o.id === selected.id ? { ...o, paid } : o))
+    setList(next)
+    saveOrders(next)
+    setSelected((s) => (s ? { ...s, paid } : s))
+  }
+
   const queue = useMemo(() => {
     const q = query.toLowerCase()
     return list
       .filter((o) => {
+        if (o.status === "Selesai" || o.status === "Batal") return false
         const matchQuery =
           !q ||
           o.customer.toLowerCase().includes(q) ||
@@ -158,6 +167,7 @@ export function AntreanPage() {
             <OrderDetail
               order={selected}
               onStatusChange={changeStatus}
+              onPaidChange={changePaid}
               className="lg:h-full lg:pb-6"
             />
           ) : (
@@ -172,7 +182,13 @@ export function AntreanPage() {
             <SheetTitle>Detail Pesanan</SheetTitle>
           </SheetHeader>
           <div className="px-6 pb-6">
-            {selected && <OrderDetail order={selected} onStatusChange={changeStatus} />}
+            {selected && (
+              <OrderDetail
+                order={selected}
+                onStatusChange={changeStatus}
+                onPaidChange={changePaid}
+              />
+            )}
           </div>
         </SheetContent>
       </Sheet>

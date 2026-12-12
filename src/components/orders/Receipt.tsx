@@ -52,7 +52,7 @@ export function Receipt({
         <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
           L
         </div>
-        <span className="text-xs text-muted-foreground">Ledger POS</span>
+        <span className="text-xs text-muted-foreground">LIMA PUTRA</span>
       </div>
 
       <h2 className="mt-4 text-lg font-bold">Struk Pembayaran</h2>

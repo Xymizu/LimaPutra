@@ -9,6 +9,11 @@ export type ReceiptSettings = {
   showNote: boolean
 }
 
+export type PrinterSettings = {
+  deviceName: string
+  widthMm: 58 | 80
+}
+
 export const accentThemes: { value: AccentTheme; label: string; swatch: string }[] = [
   { value: "blue", label: "Biru", swatch: "#3b82f6" },
   { value: "violet", label: "Ungu", swatch: "#8b5cf6" },
@@ -23,6 +28,7 @@ export type Settings = {
   theme: ThemeMode
   accent: AccentTheme
   receipt: ReceiptSettings
+  printer: PrinterSettings
 }
 
 const KEY = "ledger.settings"
@@ -37,6 +43,10 @@ const defaults: Settings = {
     showMethod: true,
     showNote: true,
   },
+  printer: {
+    deviceName: "",
+    widthMm: 80,
+  },
 }
 
 export function getSettings(): Settings {
@@ -48,6 +58,7 @@ export function getSettings(): Settings {
       ...defaults,
       ...saved,
       receipt: { ...defaults.receipt, ...saved.receipt },
+      printer: { ...defaults.printer, ...saved.printer },
     }
   } catch {
     return defaults
