@@ -22,7 +22,7 @@ export function StockListItem({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/50",
+        "flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/50",
         active ? "border-primary ring-1 ring-primary/30" : "border-border"
       )}
     >
@@ -35,7 +35,7 @@ export function StockListItem({
           {item.category} · {item.unit}
         </p>
       </div>
-      <div className="flex flex-col items-end gap-1">
+      <div className="flex shrink-0 flex-col items-end gap-1">
         <p className="text-sm font-semibold">
           {item.qty} {item.unit}
         </p>

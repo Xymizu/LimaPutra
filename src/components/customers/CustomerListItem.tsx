@@ -26,7 +26,7 @@ export function CustomerListItem({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/50",
+        "flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/50",
         active ? "border-primary ring-1 ring-primary/30" : "border-border"
       )}
     >
@@ -40,12 +40,18 @@ export function CustomerListItem({
       <span
         className={cn(
           "rounded-full px-2.5 py-1 text-xs font-medium",
-          customer.member
-            ? "bg-accent text-accent-foreground"
-            : "bg-muted text-muted-foreground"
+          customer.role === "reseller"
+            ? "bg-primary text-primary-foreground"
+            : customer.member
+              ? "bg-accent text-accent-foreground"
+              : "bg-muted text-muted-foreground"
         )}
       >
-        {customer.member ? "Member" : "Reguler"}
+        {customer.role === "reseller"
+          ? "Reseller"
+          : customer.member
+            ? "Member"
+            : "Reguler"}
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
     </button>

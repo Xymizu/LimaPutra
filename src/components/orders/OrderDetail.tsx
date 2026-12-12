@@ -1,20 +1,64 @@
+import { Printer } from "lucide-react"
+
 import { StatusBadge } from "@/components/StatusBadge"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import type { RecentOrder } from "@/lib/data"
+import type { OrderStatus, RecentOrder } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between py-2 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
+    <div className="flex items-center justify-between gap-3 py-2 text-sm">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 text-right font-medium break-words">{value}</span>
     </div>
   )
 }
 
-export function OrderDetail({ order }: { order: RecentOrder }) {
+const steps = ["Diterima", "Diproses", "Selesai", "Diambil"]
+
+const statusList: OrderStatus[] = [
+  "Menunggu",
+  "Proses",
+  "Menunggu Diambil",
+  "Selesai",
+  "Batal",
+]
+
+export function OrderDetail({
+  order,
+  onStatusChange,
+}: {
+  order: RecentOrder
+  onStatusChange?: (status: OrderStatus) => void
+}) {
+  const initials = order.customer
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase()
+  const stepIndex =
+    order.status === "Selesai"
+      ? 2
+      : order.status === "Menunggu Diambil"
+        ? 3
+        : order.status === "Proses"
+          ? 1
+          : 0
+  const paid =
+    order.status === "Selesai" || order.status === "Menunggu Diambil" ? order.amount : 0
+
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs text-muted-foreground">Pesanan</p>
@@ -23,18 +67,99 @@ export function OrderDetail({ order }: { order: RecentOrder }) {
         <StatusBadge status={order.status} />
       </div>
 
-      <Separator className="my-4" />
+      {onStatusChange && (
+        <div className="space-y-1.5">
+          <Label>Ubah Status</Label>
+          <Select
+            value={order.status}
+            onValueChange={(v) => onStatusChange(v as OrderStatus)}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {statusList.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {status}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
-      <Row label="Pelanggan" value={order.customer} />
-      <Row label="Layanan" value={order.service} />
-      <Row label="Deadline" value={order.deadline} />
-
-      <Separator className="my-4" />
-
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-muted-foreground">Total</span>
-        <span className="text-xl font-bold">{formatRupiah(order.amount)}</span>
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-muted p-3">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#dbeafe] text-sm font-semibold text-primary">
+          {initials}
+        </div>
+        <div>
+          <p className="font-medium">{order.customer}</p>
+          <p className="text-xs text-muted-foreground">Pelanggan</p>
+        </div>
       </div>
+
+      <div className="rounded-xl border border-border">
+        <div className="px-3">
+          <Row label="Layanan" value={order.service} />
+          <Separator />
+          {order.note && (
+            <>
+              <Row label="Konsep" value={order.note} />
+              <Separator />
+            </>
+          )}
+          <Row label="Tanggal" value={order.date} />
+          <Separator />
+          <Row label="Deadline" value={order.deadline} />
+        </div>
+      </div>
+
+      {order.status !== "Batal" && (
+        <div className="rounded-xl border border-border bg-muted p-3">
+          <p className="mb-3 text-xs font-medium text-muted-foreground">Progres Produksi</p>
+          <ol className="flex flex-col gap-3">
+            {steps.map((step, i) => {
+              const done = i <= stepIndex
+              return (
+                <li key={step} className="flex items-center gap-3 text-sm">
+                  <span
+                    className={
+                      "flex size-2.5 shrink-0 rounded-full " +
+                      (done ? "bg-primary" : "bg-border")
+                    }
+                  />
+                  <span className={done ? "font-medium" : "text-muted-foreground"}>
+                    {step}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border p-3">
+        <div className="flex items-center justify-between py-1 text-sm">
+          <span className="text-muted-foreground">Total</span>
+          <span className="font-semibold">{formatRupiah(order.amount)}</span>
+        </div>
+        <div className="flex items-center justify-between py-1 text-sm">
+          <span className="text-muted-foreground">Dibayar</span>
+          <span className="font-medium">{formatRupiah(paid)}</span>
+        </div>
+        <Separator className="my-1" />
+        <div className="flex items-center justify-between py-1 text-sm">
+          <span className="text-muted-foreground">Sisa</span>
+          <span className="font-semibold text-destructive">
+            {formatRupiah(order.amount - paid)}
+          </span>
+        </div>
+      </div>
+
+      <Button variant="outline" className="w-full gap-2" onClick={() => window.print()}>
+        <Printer className="size-4" />
+        Cetak Struk
+      </Button>
     </div>
   )
 }

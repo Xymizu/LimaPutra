@@ -4,7 +4,7 @@ const max = Math.max(...dashboard.chart.flatMap((d) => [d.in, d.out]))
 
 export function CashflowChart() {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Arus Kas</h2>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">

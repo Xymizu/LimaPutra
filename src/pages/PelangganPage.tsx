@@ -12,27 +12,38 @@ import { PageToolbar } from "@/components/shared/PageToolbar"
 import { SearchInput } from "@/components/shared/SearchInput"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { customers as seed, type Customer } from "@/lib/data"
+import { getCustomers, saveCustomers, type Customer } from "@/lib/customers"
 import { formatRupiah } from "@/lib/format"
 
-const filterOptions = ["Semua", "Member", "Reguler"] as const
+const filterOptions = ["Semua", "Member", "Reseller", "Reguler"] as const
 type Filter = (typeof filterOptions)[number]
 
 export function PelangganPage() {
-  const [list, setList] = useState<Customer[]>(seed)
+  const [list, setList] = useState<Customer[]>(getCustomers)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("Semua")
-  const [selected, setSelected] = useState<Customer>(seed[0])
+  const [selected, setSelected] = useState<Customer>(() => getCustomers()[0])
   const [open, setOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
 
   const totalSpent = list.reduce((sum, c) => sum + c.totalSpent, 0)
 
+  function persist(next: Customer[]) {
+    setList(next)
+    saveCustomers(next)
+  }
+
   const filtered = list.filter((c) => {
     const matchQuery =
       c.name.toLowerCase().includes(query.toLowerCase()) || c.phone.includes(query)
     const matchFilter =
-      filter === "Semua" || (filter === "Member" ? c.member : !c.member)
+      filter === "Semua"
+        ? true
+        : filter === "Member"
+          ? c.member
+          : filter === "Reseller"
+            ? c.role === "reseller"
+            : !c.member
     return matchQuery && matchFilter
   })
 
@@ -54,32 +65,31 @@ export function PelangganPage() {
       </PageToolbar>
 
       <div className="grid grid-cols-3 gap-3 lg:hidden">
-        <div className="rounded-xl border border-border bg-card p-3">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-3">
           <p className="text-xs text-muted-foreground">Total</p>
-          <p className="text-lg font-semibold">{list.length}</p>
+          <p className="truncate text-base font-semibold">{list.length}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-3">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-3">
           <p className="text-xs text-muted-foreground">Member</p>
-          <p className="text-lg font-semibold">
+          <p className="truncate text-base font-semibold">
             {list.filter((c) => c.member).length}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-3">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-3">
           <p className="text-xs text-muted-foreground">Belanja</p>
-          <p className="text-lg font-semibold">{formatRupiah(totalSpent)}</p>
+          <p className="truncate text-base font-semibold">{formatRupiah(totalSpent)}</p>
         </div>
       </div>
 
-      <div className="hidden grid-cols-4 gap-5 lg:grid">
-        <StatCard label="Total Pelanggan" value={String(list.length)} delta="+2 bulan ini" trend="up" />
+      <div className="hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
+        <StatCard label="Total Pelanggan" value={String(list.length)} note="+2 bulan ini" />
         <StatCard
           label="Member Aktif"
           value={String(list.filter((c) => c.member).length)}
-          delta="+1"
-          trend="up"
+          note="+1 bulan ini"
         />
-        <StatCard label="Pelanggan Baru" value="12" delta="+4" trend="up" />
-        <StatCard label="Total Belanja" value={formatRupiah(totalSpent)} delta="+8%" trend="up" />
+        <StatCard label="Pelanggan Baru" value="12" note="+4 bulan ini" />
+        <StatCard label="Total Belanja" value={formatRupiah(totalSpent)} note="+8% bulan ini" />
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -93,7 +103,7 @@ export function PelangganPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="flex flex-col gap-2 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2">
           {filtered.length === 0 ? (
             <EmptyState message="Pelanggan tidak ditemukan." />
           ) : (
@@ -110,7 +120,7 @@ export function PelangganPage() {
             ))
           )}
         </div>
-        <div className="hidden lg:block">
+        <div className="hidden min-w-0 lg:block">
           <div className="sticky top-8">
             <CustomerDetail customer={selected} />
           </div>
@@ -118,11 +128,11 @@ export function PelangganPage() {
       </div>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="w-full sm:max-w-md">
+        <SheetContent className="w-full">
           <SheetHeader>
             <SheetTitle>Detail Pelanggan</SheetTitle>
           </SheetHeader>
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             <CustomerDetail customer={selected} />
           </div>
         </SheetContent>
@@ -132,7 +142,7 @@ export function PelangganPage() {
         open={addOpen}
         onOpenChange={setAddOpen}
         onCreate={(customer) => {
-          setList((prev) => [customer, ...prev])
+          persist([customer, ...list])
         }}
       />
     </div>

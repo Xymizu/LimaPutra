@@ -1,11 +1,17 @@
+import { useState } from "react"
+
 import { Separator } from "@/components/ui/separator"
 import { formatRupiah } from "@/lib/format"
+import { getSettings } from "@/lib/settings"
 
-export type ReceiptItem = { name: string; qty: number; price: number }
+export type ReceiptItem = { name: string; qty: number; price: number; personal?: number }
 
 export function Receipt({
   orderId,
   customer,
+  orderName,
+  size,
+  note,
   items,
   method,
   paid,
@@ -13,14 +19,27 @@ export function Receipt({
 }: {
   orderId: string
   customer: string
+  orderName?: string
+  size?: string
+  note?: string
   items: ReceiptItem[]
   method: string
   paid: number
   total: number
 }) {
   const isPaid = paid >= total
+  const [stamp, setStamp] = useState("")
+  const { receipt } = getSettings()
+
+  function onStampChange(file?: File) {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => setStamp(String(reader.result ?? ""))
+    reader.readAsDataURL(file)
+  }
+
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-center justify-between">
         <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
           L
@@ -37,25 +56,45 @@ export function Receipt({
           <span className="text-muted-foreground">No. Pesanan</span>
           <span className="font-medium">#{orderId}</span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-3">
           <span className="text-muted-foreground">Pelanggan</span>
-          <span className="font-medium">{customer}</span>
+          <span className="min-w-0 text-right font-medium break-words">{customer}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Metode</span>
-          <span className="font-medium">{method}</span>
-        </div>
+        {orderName && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Pesanan</span>
+            <span className="text-right font-medium">{orderName}</span>
+          </div>
+        )}
+        {size && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Ukuran</span>
+            <span className="font-medium">{size}</span>
+          </div>
+        )}
+        {note && receipt.showNote && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Catatan</span>
+            <span className="text-right font-medium">{note}</span>
+          </div>
+        )}
+        {receipt.showMethod && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Metode</span>
+            <span className="font-medium">{method}</span>
+          </div>
+        )}
       </div>
 
       <Separator className="my-4" />
 
       <div className="space-y-2">
         {items.map((item, i) => (
-          <div key={i} className="flex justify-between text-sm">
-            <span>
+          <div key={i} className="flex justify-between gap-3 text-sm">
+            <span className="min-w-0 break-words">
               {item.name} × {item.qty}
             </span>
-            <span className="font-medium">{formatRupiah(item.qty * item.price)}</span>
+            <span className="shrink-0 font-medium">{formatRupiah(item.qty * item.price)}</span>
           </div>
         ))}
       </div>
@@ -81,8 +120,46 @@ export function Receipt({
         {isPaid ? "LUNAS" : "BELUM LUNAS"}
       </div>
 
+      <div className="mt-5 flex flex-col items-center gap-1.5">
+        {receipt.showStamp && (
+          <>
+            <div className="flex h-24 w-36 items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 p-2">
+              {stamp ? (
+                <img src={stamp} alt="Stempel" className="max-h-20 max-w-32 object-contain" />
+              ) : (
+                <span className="text-center text-[10px] leading-tight text-muted-foreground">
+                  Ruang Stempel
+                  <br />
+                  / Tanda Tangan
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <label className="cursor-pointer text-primary hover:underline">
+                {stamp ? "Ganti gambar" : "Insert gambar stempel"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => onStampChange(e.target.files?.[0])}
+                />
+              </label>
+              {stamp && (
+                <button
+                  type="button"
+                  onClick={() => setStamp("")}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  Hapus
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        Terima kasih atas pesanan Anda.
+        {receipt.footerText || "Terima kasih atas pesanan Anda."}
       </p>
     </div>
   )

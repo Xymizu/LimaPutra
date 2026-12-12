@@ -98,7 +98,7 @@ export function CalculatorDialog({
               onOpenChange(false)
             }}
           >
-            Tambah ke Invoice
+            Tambah ke Pesanan
           </Button>
         </DialogFooter>
       </DialogContent>

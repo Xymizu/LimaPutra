@@ -11,7 +11,7 @@ export function BalanceCard() {
             {formatRupiah(dashboard.saldo)}
           </p>
         </div>
-        <div className="flex justify-between gap-4 lg:gap-10">
+        <div className="flex flex-wrap justify-between gap-x-6 gap-y-3 lg:gap-10">
           {dashboard.accounts.map((acc) => (
             <div key={acc.label}>
               <p className="text-xs text-primary-foreground/70">{acc.label}</p>

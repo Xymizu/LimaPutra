@@ -5,6 +5,7 @@ const styles: Record<OrderStatus, string> = {
   Proses: "bg-info-soft text-info",
   Selesai: "bg-success-soft text-success",
   Menunggu: "bg-warning-soft text-warning",
+  "Menunggu Diambil": "bg-warning-soft text-warning",
   Batal: "bg-destructive/10 text-destructive",
 }
 

@@ -10,11 +10,15 @@ import { PageHeader } from "@/components/layout/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { dashboard } from "@/lib/data"
+import { getOrders } from "@/lib/orders"
+import { getSettings } from "@/lib/settings"
 
 export function DashboardPage() {
+  const firstName = getSettings().adminName.trim().split(/\s+/)[0] || "Admin"
+  const recentOrders = getOrders().slice(0, 3)
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader title="Halo, Budi" subtitle="Ringkasan bisnis hari ini" />
+      <PageHeader title={`Halo, ${firstName}`} subtitle="Ringkasan bisnis hari ini" />
 
       <BalanceCard />
 
@@ -46,7 +50,7 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
         {dashboard.kpi.map((kpi, i) => (
           <div key={kpi.label} className={i >= 2 ? "hidden lg:block" : undefined}>
             <StatCard {...kpi} />
@@ -54,7 +58,7 @@ export function DashboardPage() {
         ))}
       </div>
 
-      <div className="hidden grid-cols-3 gap-5 lg:grid">
+      <div className="hidden grid-cols-3 gap-4 lg:grid">
         <div className="col-span-2">
           <CashflowChart />
         </div>
@@ -64,7 +68,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3">
         <SectionHeader title="Pesanan Terbaru" action="Lihat semua" to="/pesanan" />
         <div className="flex flex-col gap-2">
-          {dashboard.recentOrders.map((order) => (
+          {recentOrders.map((order) => (
             <OrderRow key={order.id} order={order} />
           ))}
         </div>

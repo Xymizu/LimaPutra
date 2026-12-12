@@ -1,5 +1,7 @@
 import { Bell } from "lucide-react"
 
+import { getSettings, initials } from "@/lib/settings"
+
 export function PageHeader({
   title,
   subtitle,
@@ -7,18 +9,19 @@ export function PageHeader({
   title: string
   subtitle?: string
 }) {
+  const { adminName } = getSettings()
   return (
     <header className="flex items-center justify-between lg:hidden">
-      <div>
-        <h1 className="text-lg font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-lg font-bold tracking-tight">{title}</h1>
+        {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <button className="flex size-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
           <Bell className="size-5" />
         </button>
         <div className="flex size-10 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-          BS
+          {initials(adminName)}
         </div>
       </div>
     </header>

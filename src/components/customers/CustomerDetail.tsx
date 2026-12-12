@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 export function CustomerDetail({ customer }: { customer: Customer }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center gap-3">
         <div className="flex size-12 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
           {customer.name
@@ -17,8 +17,8 @@ export function CustomerDetail({ customer }: { customer: Customer }) {
             .join("")
             .toUpperCase()}
         </div>
-        <div>
-          <h2 className="text-lg font-semibold">{customer.name}</h2>
+        <div className="min-w-0">
+          <h2 className="truncate text-lg font-semibold">{customer.name}</h2>
           <span
             className={cn(
               "mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium",
@@ -36,13 +36,13 @@ export function CustomerDetail({ customer }: { customer: Customer }) {
 
       <div className="space-y-3 text-sm">
         <p className="flex items-center gap-2 text-muted-foreground">
-          <Phone className="size-4" /> {customer.phone}
+          <Phone className="size-4 shrink-0" /> <span className="min-w-0 break-words">{customer.phone}</span>
         </p>
         <p className="flex items-center gap-2 text-muted-foreground">
-          <MapPin className="size-4" /> {customer.address}
+          <MapPin className="size-4 shrink-0" /> <span className="min-w-0 break-words">{customer.address}</span>
         </p>
         <p className="flex items-center gap-2 text-muted-foreground">
-          <Mail className="size-4" /> {customer.id.toLowerCase()}@ledger.id
+          <Mail className="size-4 shrink-0" /> <span className="min-w-0 break-words">{customer.id.toLowerCase()}@ledger.id</span>
         </p>
       </div>
 
@@ -55,7 +55,7 @@ export function CustomerDetail({ customer }: { customer: Customer }) {
         </div>
         <div className="rounded-xl bg-muted p-3">
           <p className="text-xs text-muted-foreground">Total Belanja</p>
-          <p className="text-lg font-semibold">{formatRupiah(customer.totalSpent)}</p>
+          <p className="text-base font-semibold break-words tabular-nums">{formatRupiah(customer.totalSpent)}</p>
         </div>
       </div>
     </div>

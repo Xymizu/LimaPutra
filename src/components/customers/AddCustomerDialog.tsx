@@ -11,6 +11,13 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import type { Customer } from "@/lib/data"
 
@@ -26,6 +33,7 @@ export function AddCustomerDialog({
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [address, setAddress] = useState("")
+  const [role, setRole] = useState<Customer["role"]>("umum")
   const [member, setMember] = useState(false)
 
   function handleSubmit(e: React.FormEvent) {
@@ -37,12 +45,14 @@ export function AddCustomerDialog({
       phone: phone.trim() || "-",
       address: address.trim() || "-",
       member,
+      role,
       orders: 0,
       totalSpent: 0,
     })
     setName("")
     setPhone("")
     setAddress("")
+    setRole("umum")
     setMember(false)
     onOpenChange(false)
   }
@@ -68,7 +78,10 @@ export function AddCustomerDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cust-phone">Nomor HP</Label>
+            <Label htmlFor="cust-phone">
+              Nomor HP{" "}
+              <span className="font-normal text-muted-foreground">(opsional)</span>
+            </Label>
             <Input
               id="cust-phone"
               value={phone}
@@ -77,13 +90,28 @@ export function AddCustomerDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cust-address">Alamat</Label>
+            <Label htmlFor="cust-address">
+              Alamat{" "}
+              <span className="font-normal text-muted-foreground">(opsional)</span>
+            </Label>
             <Textarea
               id="cust-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Alamat pelanggan"
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Tipe Pelanggan</Label>
+            <Select value={role} onValueChange={(v) => setRole(v as Customer["role"])}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="umum">Umum</SelectItem>
+                <SelectItem value="reseller">Reseller</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -97,12 +125,15 @@ export function AddCustomerDialog({
           <DialogFooter>
             <Button
               type="button"
+              size="lg"
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
               Batal
             </Button>
-            <Button type="submit">Simpan</Button>
+            <Button type="submit" size="lg">
+              Simpan
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
