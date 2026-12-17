@@ -35,6 +35,7 @@ import {
 import { getCatalog, saveCatalog, type CatalogItem } from "@/lib/catalog"
 import type { StockItem } from "@/lib/data"
 import { formatRupiah } from "@/lib/format"
+import { readImage } from "@/lib/image"
 import { getStock } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
@@ -43,17 +44,19 @@ type Filter = (typeof filterOptions)[number]
 const categories = ["Cetak", "Apparel", "Finishing"]
 const units = ["m²", "pcs", "rim", "roll", "liter"]
 
+type FormStockLink = { stockId: string; perUnit: string }
+type FormOption = { name: string; price: string; stockLinks: FormStockLink[] }
+
 type FormState = {
   name: string
   category: string
   unit: string
   price: string
-  options: { name: string; price: string; stockId: string; stockPerUnit: string }[]
+  options: FormOption[]
   cutType: "percent" | "nominal"
   cutValue: string
   image: string
-  stockId: string
-  stockPerUnit: string
+  stockLinks: FormStockLink[]
 }
 
 const emptyForm: FormState = {
@@ -65,8 +68,7 @@ const emptyForm: FormState = {
   cutType: "percent",
   cutValue: "0",
   image: "",
-  stockId: "",
-  stockPerUnit: "1",
+  stockLinks: [],
 }
 
 export function KatalogPage() {
@@ -107,16 +109,41 @@ export function KatalogPage() {
       options: item.options.map((o) => ({
         name: o.name,
         price: String(o.price),
-        stockId: o.stockId ?? "",
-        stockPerUnit: String(o.stockPerUnit ?? 1),
+        stockLinks: o.stockLinks.map((l) => ({
+          stockId: l.stockId,
+          perUnit: String(l.perUnit ?? 1),
+        })),
       })),
       cutType: item.cutType,
       cutValue: String(item.cutValue),
       image: item.image ?? "",
-      stockId: item.stockId ?? "",
-      stockPerUnit: String(item.stockPerUnit ?? 1),
+      stockLinks: item.stockLinks.map((l) => ({
+        stockId: l.stockId,
+        perUnit: String(l.perUnit ?? 1),
+      })),
     })
     setOpen(true)
+  }
+
+  function updateMainLink(index: number, patch: Partial<FormStockLink>) {
+    setForm((f) => ({
+      ...f,
+      stockLinks: f.stockLinks.map((l, x) => (x === index ? { ...l, ...patch } : l)),
+    }))
+  }
+
+  function updateOptionLink(i: number, li: number, patch: Partial<FormStockLink>) {
+    setForm((f) => ({
+      ...f,
+      options: f.options.map((o, x) =>
+        x === i
+          ? {
+              ...o,
+              stockLinks: o.stockLinks.map((l, y) => (y === li ? { ...l, ...patch } : l)),
+            }
+          : o
+      ),
+    }))
   }
 
   function submit(e: React.FormEvent) {
@@ -124,13 +151,17 @@ export function KatalogPage() {
     const price = Math.max(Number(form.price) || 0, 0)
     if (!form.name.trim() || price <= 0) return
     const name = form.name.trim()
+    const stockLinks = form.stockLinks
+      .filter((l) => l.stockId)
+      .map((l) => ({ stockId: l.stockId, perUnit: Math.max(Number(l.perUnit) || 0, 0) }))
     const options = form.options
       .filter((o) => o.name.trim())
       .map((o) => ({
         name: o.name.trim(),
         price: Math.max(Number(o.price) || 0, 0),
-        stockId: o.stockId || undefined,
-        stockPerUnit: o.stockId ? Math.max(Number(o.stockPerUnit) || 0, 0) : 0,
+        stockLinks: o.stockLinks
+          .filter((l) => l.stockId)
+          .map((l) => ({ stockId: l.stockId, perUnit: Math.max(Number(l.perUnit) || 0, 0) })),
       }))
     const data = {
       name,
@@ -141,8 +172,7 @@ export function KatalogPage() {
       cutType: form.cutType,
       cutValue: Math.max(Number(form.cutValue) || 0, 0),
       image: form.image,
-      stockId: form.stockId || undefined,
-      stockPerUnit: form.stockId ? Math.max(Number(form.stockPerUnit) || 0, 0) : 0,
+      stockLinks,
     }
     if (editing) {
       persist(items.map((c) => (c.id === editing.id ? { ...c, ...data } : c)))
@@ -199,7 +229,9 @@ export function KatalogPage() {
           </TableHeader>
           <TableBody>
             {filtered.map((item) => {
-              const linked = item.stockId ? stockMap.get(item.stockId) : undefined
+              const linked = item.stockLinks
+                .map((l) => stockMap.get(l.stockId))
+                .filter((s): s is StockItem => Boolean(s))
               return (
               <TableRow key={item.id}>
                 <TableCell className="max-w-[240px] font-medium">
@@ -217,9 +249,11 @@ export function KatalogPage() {
                     )}
                     <span className="min-w-0">
                       <span className="block truncate">{item.name}</span>
-                      {linked && (
+                      {linked.length > 0 && (
                         <span className="block truncate text-xs font-normal text-muted-foreground">
-                          {linked.name} · sisa {linked.qty} {linked.unit}
+                          {linked
+                            .map((s) => `${s.name} · sisa ${s.qty} ${s.unit}`)
+                            .join(", ")}
                         </span>
                       )}
                     </span>
@@ -256,7 +290,9 @@ export function KatalogPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
         {filtered.map((item) => {
-          const linked = item.stockId ? stockMap.get(item.stockId) : undefined
+          const linked = item.stockLinks
+            .map((l) => stockMap.get(l.stockId))
+            .filter((s): s is StockItem => Boolean(s))
           return (
           <div
             key={item.id}
@@ -274,9 +310,10 @@ export function KatalogPage() {
             </span>
             <p className="mt-3 font-semibold">{item.name}</p>
             <p className="text-xs text-muted-foreground">per {item.unit}</p>
-            {linked && (
+            {linked.length > 0 && (
               <p className="mt-1 text-xs text-muted-foreground">
-                Bahan: {linked.name} · sisa {linked.qty} {linked.unit}
+                Bahan:{" "}
+                {linked.map((s) => `${s.name} · sisa ${s.qty} ${s.unit}`).join(", ")}
               </p>
             )}
             <div className="mt-4 flex items-center justify-between">
@@ -326,10 +363,9 @@ export function KatalogPage() {
                       onChange={(e) => {
                         const file = e.target.files?.[0]
                         if (!file) return
-                        const reader = new FileReader()
-                        reader.onload = () =>
-                          setForm((f) => ({ ...f, image: String(reader.result ?? "") }))
-                        reader.readAsDataURL(file)
+                        void readImage(file).then((url) => {
+                          if (url) setForm((f) => ({ ...f, image: url }))
+                        })
                       }}
                     />
                   </label>
@@ -406,55 +442,97 @@ export function KatalogPage() {
               />
             </div>
 
-            <div className="space-y-1.5 rounded-lg border border-dashed border-border p-3">
-              <Label>Bahan dari Stok (opsional)</Label>
-              <Select
-                value={form.stockId || "none"}
-                onValueChange={(v) =>
-                  setForm((f) => ({ ...f, stockId: v === "none" ? "" : v }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Tidak memakai stok" />
-                </SelectTrigger>
-                <SelectContent position="popper" className="max-sm:min-w-[calc(100vw-2rem)]">
-                  <SelectItem value="none">Tidak memakai stok</SelectItem>
-                  {stockItems.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name} · sisa {s.qty} {s.unit}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {form.stockId ? (
+            <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
+              <div className="flex items-center justify-between">
+                <Label>Bahan dari Stok (opsional)</Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="gap-1"
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      stockLinks: [...f.stockLinks, { stockId: "", perUnit: "1" }],
+                    }))
+                  }
+                >
+                  <Plus className="size-3.5" />
+                  Bahan
+                </Button>
+              </div>
+              {form.stockLinks.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Hubungkan ke bahan di halaman Stok, mis. kertas untuk layanan cetak.
+                </p>
+              ) : (
                 <>
-                  <div className="flex items-center gap-2">
-                    <Label htmlFor="cat-stock-per" className="text-xs">
-                      Pemakaian per {form.unit}
-                    </Label>
-                    <Input
-                      id="cat-stock-per"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={form.stockPerUnit}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, stockPerUnit: e.target.value }))
-                      }
-                      className="h-9 w-24"
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      {stockMap.get(form.stockId)?.unit ?? ""}
-                    </span>
+                  <div className="space-y-2">
+                    {form.stockLinks.map((link, i) => (
+                      <div
+                        key={i}
+                        className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-2"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={link.stockId || "none"}
+                            onValueChange={(v) =>
+                              updateMainLink(i, { stockId: v === "none" ? "" : v })
+                            }
+                          >
+                            <SelectTrigger className="h-9 flex-1">
+                              <SelectValue placeholder="Pilih bahan" />
+                            </SelectTrigger>
+                            <SelectContent position="popper" className="max-sm:min-w-[calc(100vw-2rem)]">
+                              <SelectItem value="none">Tidak memakai stok</SelectItem>
+                              {stockItems.map((s) => (
+                                <SelectItem key={s.id} value={s.id}>
+                                  {s.name} · sisa {s.qty} {s.unit}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                            onClick={() =>
+                              setForm((f) => ({
+                                ...f,
+                                stockLinks: f.stockLinks.filter((_, x) => x !== i),
+                              }))
+                            }
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                        {link.stockId && (
+                          <div className="flex items-center gap-2">
+                            <Label htmlFor={`cat-stock-per-${i}`} className="text-xs">
+                              Pemakaian per {form.unit}
+                            </Label>
+                            <Input
+                              id={`cat-stock-per-${i}`}
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={link.perUnit}
+                              onChange={(e) => updateMainLink(i, { perUnit: e.target.value })}
+                              className="h-9 w-24"
+                            />
+                            <span className="text-xs text-muted-foreground">
+                              {stockMap.get(link.stockId)?.unit ?? ""}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Stok berkurang otomatis saat pesanan dibuat.
                   </p>
                 </>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Hubungkan ke bahan di halaman Stok, mis. kertas untuk layanan cetak.
-                </p>
               )}
             </div>
 
@@ -503,7 +581,7 @@ export function KatalogPage() {
                   onClick={() =>
                     setForm((f) => ({
                       ...f,
-                      options: [...f.options, { name: "", price: "0", stockId: "", stockPerUnit: "1" }],
+                      options: [...f.options, { name: "", price: "0", stockLinks: [] }],
                     }))
                   }
                 >
@@ -571,52 +649,97 @@ export function KatalogPage() {
                           <Trash2 className="size-3.5" />
                         </Button>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Select
-                          value={opt.stockId || "none"}
-                          onValueChange={(v) =>
-                            setForm((f) => ({
-                              ...f,
-                              options: f.options.map((o, x) =>
-                                x === i ? { ...o, stockId: v === "none" ? "" : v } : o
-                              ),
-                            }))
-                          }
-                        >
-                          <SelectTrigger className="h-8 flex-1">
-                            <SelectValue placeholder="Bahan dari stok" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">Tanpa bahan stok</SelectItem>
-                            {stockItems.map((s) => (
-                              <SelectItem key={s.id} value={s.id}>
-                                {s.name} · sisa {s.qty} {s.unit}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {opt.stockId && (
-                          <>
-                            <Input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={opt.stockPerUnit}
-                              onChange={(e) =>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs">Bahan dari Stok</Label>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1"
+                            onClick={() =>
+                              setForm((f) => ({
+                                ...f,
+                                options: f.options.map((o, x) =>
+                                  x === i
+                                    ? {
+                                        ...o,
+                                        stockLinks: [
+                                          ...o.stockLinks,
+                                          { stockId: "", perUnit: "1" },
+                                        ],
+                                      }
+                                    : o
+                                ),
+                              }))
+                            }
+                          >
+                            <Plus className="size-3" />
+                            Bahan
+                          </Button>
+                        </div>
+                        {opt.stockLinks.map((link, li) => (
+                          <div key={li} className="flex items-center gap-2">
+                            <Select
+                              value={link.stockId || "none"}
+                              onValueChange={(v) =>
+                                updateOptionLink(i, li, {
+                                  stockId: v === "none" ? "" : v,
+                                })
+                              }
+                            >
+                              <SelectTrigger className="h-8 flex-1">
+                                <SelectValue placeholder="Bahan dari stok" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">Tanpa bahan stok</SelectItem>
+                                {stockItems.map((s) => (
+                                  <SelectItem key={s.id} value={s.id}>
+                                    {s.name} · sisa {s.qty} {s.unit}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {link.stockId && (
+                              <>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step="0.01"
+                                  value={link.perUnit}
+                                  onChange={(e) =>
+                                    updateOptionLink(i, li, { perUnit: e.target.value })
+                                  }
+                                  className="h-8 w-20 shrink-0"
+                                />
+                                <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                                  {stockMap.get(link.stockId)?.unit ?? ""}/unit
+                                </span>
+                              </>
+                            )}
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="ghost"
+                              className="shrink-0 text-muted-foreground hover:text-destructive"
+                              onClick={() =>
                                 setForm((f) => ({
                                   ...f,
                                   options: f.options.map((o, x) =>
-                                    x === i ? { ...o, stockPerUnit: e.target.value } : o
+                                    x === i
+                                      ? {
+                                          ...o,
+                                          stockLinks: o.stockLinks.filter((_, y) => y !== li),
+                                        }
+                                      : o
                                   ),
                                 }))
                               }
-                              className="h-8 w-20 shrink-0"
-                            />
-                            <span className="w-14 shrink-0 text-xs text-muted-foreground">
-                              {stockMap.get(opt.stockId)?.unit ?? ""}/unit
-                            </span>
-                          </>
-                        )}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ))}

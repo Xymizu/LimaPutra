@@ -28,6 +28,7 @@ create table if not exists public.catalog (
 -- tautan katalog -> stok bahan (mis. kertas untuk layanan cetak)
 alter table public.catalog add column if not exists stock_id text not null default '';
 alter table public.catalog add column if not exists stock_per_unit numeric not null default 1;
+alter table public.catalog add column if not exists stock_links jsonb not null default '[]'::jsonb;
 
 -- customers
 create table if not exists public.customers (
@@ -60,6 +61,11 @@ create table if not exists public.orders (
   updated_at timestamptz not null default now(),
   deleted_at timestamptz
 );
+
+-- tautan order -> pelanggan, item struk, dan tanggal pelunasan
+alter table public.orders add column if not exists customer_id text not null default '';
+alter table public.orders add column if not exists paid_at text not null default '';
+alter table public.orders add column if not exists items jsonb not null default '[]'::jsonb;
 
 -- stock
 create table if not exists public.stock (

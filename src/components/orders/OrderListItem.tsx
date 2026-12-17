@@ -3,14 +3,14 @@ import { ChevronRight, ClipboardList, Clock } from "lucide-react"
 import { PaymentBadge } from "@/components/PaymentBadge"
 import { StatusBadge } from "@/components/StatusBadge"
 import type { RecentOrder } from "@/lib/data"
+import { deadlineLabel, deadlineStatus } from "@/lib/deadline"
 import { formatRupiah } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-// shortcut: only "Hari ini"/"Besok" colored, parse full date if more precision needed
 function deadlineStyle(deadline: string) {
-  const d = deadline.trim().toLowerCase()
-  if (d === "hari ini") return "bg-destructive/10 text-destructive"
-  if (d === "besok") return "bg-warning-soft text-warning"
+  const status = deadlineStatus(deadline)
+  if (status === "today") return "bg-destructive/10 text-destructive"
+  if (status === "tomorrow") return "bg-warning-soft text-warning"
   return "bg-muted text-muted-foreground"
 }
 
@@ -50,7 +50,7 @@ export function OrderListItem({
             )}
           >
             <Clock className="size-2.5" />
-            {order.deadline}
+            {deadlineLabel(order.deadline)}
           </span>
         </p>
       </div>

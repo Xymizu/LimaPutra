@@ -38,10 +38,12 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { getCatalog, type CatalogItem } from "@/lib/catalog"
-import { getCustomers, type Customer } from "@/lib/customers"
-import type { StockItem } from "@/lib/data"
+import { getCustomers, recordCustomerOrder, type Customer } from "@/lib/customers"
+import type { RecentOrder, StockItem } from "@/lib/data"
+import { isoToday } from "@/lib/deadline"
 import { formatRupiah } from "@/lib/format"
-import { getOrders, saveOrders } from "@/lib/orders"
+import { getOrders, nextOrderId, saveOrders, todayLabel } from "@/lib/orders"
+import { printReceipt } from "@/lib/receipt"
 import { consumeStock, getStock } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
@@ -56,22 +58,6 @@ const payMethods = [
   { id: "Transfer", icon: Landmark, hint: "Rek. bank" },
   { id: "Kartu", icon: CreditCard, hint: "Debit/Kredit" },
 ] as const
-
-function isoToday() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-}
-
-function deadlineLabel(value: string) {
-  if (!value) return "Hari ini"
-  const d = new Date(`${value}T00:00:00`)
-  const t = new Date()
-  t.setHours(0, 0, 0, 0)
-  const diff = Math.round((d.getTime() - t.getTime()) / 86400000)
-  if (diff <= 0) return "Hari ini"
-  if (diff === 1) return "Besok"
-  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-}
 
 function Card({
   title,
@@ -239,12 +225,16 @@ export function InputPesananPage() {
         ? (unitPrice * selectedItem.cutValue) / 100
         : selectedItem.cutValue
     const consumptions: StockConsumption[] = []
-    if (selectedItem.stockId && (selectedItem.stockPerUnit ?? 0) > 0) {
-      consumptions.push({ stockId: selectedItem.stockId, perUnit: selectedItem.stockPerUnit! })
+    for (const link of selectedItem.stockLinks) {
+      if (link.stockId && link.perUnit > 0) {
+        consumptions.push({ stockId: link.stockId, perUnit: link.perUnit })
+      }
     }
     for (const opt of opts) {
-      if (opt.stockId && (opt.stockPerUnit ?? 0) > 0) {
-        consumptions.push({ stockId: opt.stockId, perUnit: opt.stockPerUnit! })
+      for (const link of opt.stockLinks) {
+        if (link.stockId && link.perUnit > 0) {
+          consumptions.push({ stockId: link.stockId, perUnit: link.perUnit })
+        }
       }
     }
     addLine(name, unitPrice, cut, consumptions)
@@ -262,28 +252,39 @@ export function InputPesananPage() {
   function submit() {
     if (items.length === 0) return
     if (customerType === "umum" && !guestName.trim()) return
-    const newId = String(Math.floor(Math.random() * 9000 + 1000))
-    const today = new Date().toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    })
-    saveOrders([
+    const newId = nextOrderId()
+    const today = todayLabel()
+    const customerId = recordCustomerOrder(
       {
-        id: newId,
-        customer: invoiceCustomer,
-        service: invoiceItems.map((i) => i.name).join(", "),
-        date: today,
-        deadline: deadlineLabel(deadline),
-        amount: total,
-        status: "Menunggu",
-        note: concept.trim() || undefined,
-        paid,
-        method,
-        personalTotal,
+        customerId: customerType === "reseller" ? reseller?.id : undefined,
+        name: invoiceCustomer,
+        phone: guestPhone.trim() || undefined,
+        role: customerType,
       },
-      ...getOrders(),
-    ])
+      total
+    )
+    const order: RecentOrder = {
+      id: newId,
+      customer: invoiceCustomer,
+      customerId,
+      service: invoiceItems.map((i) => i.name).join(", "),
+      date: today,
+      deadline: deadline || isoToday(),
+      amount: total,
+      status: "Menunggu",
+      note: concept.trim() || undefined,
+      paid,
+      paidAt: paid > 0 ? today : undefined,
+      method,
+      personalTotal,
+      items: invoiceItems.map((i) => ({
+        name: i.name,
+        qty: i.qty,
+        price: i.price,
+        personal: i.personal || undefined,
+      })),
+    }
+    saveOrders([order, ...getOrders()])
     consumeStock(
       items.flatMap((i) =>
         (i.consumptions ?? []).map((c) => ({ stockId: c.stockId, qty: i.qty * c.perUnit }))
@@ -292,6 +293,7 @@ export function InputPesananPage() {
     setSavedId(newId)
     setInvoiceOpen(false)
     setReceiptOpen(true)
+    void printReceipt(order)
   }
 
   function finish() {
@@ -383,7 +385,9 @@ export function InputPesananPage() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((item) => {
               const selected = isSelected(item)
-              const stock = item.stockId ? stockMap.get(item.stockId) : undefined
+              const linked = item.stockLinks
+                .map((l) => stockMap.get(l.stockId))
+                .filter((s): s is StockItem => Boolean(s))
               return (
                 <div
                   key={item.id}
@@ -422,14 +426,14 @@ export function InputPesananPage() {
                     </span>
                   </p>
 
-                  {stock && (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                  {linked.map((stock) => (
+                    <p key={stock.id} className="mt-1 text-xs text-muted-foreground">
                       Stok {stock.name}:{" "}
                       <span className={stock.qty < stock.minQty ? "font-semibold text-warning" : ""}>
                         {stock.qty} {stock.unit}
                       </span>
                     </p>
-                  )}
+                  ))}
 
                   <div className="mt-3">
                     <Button

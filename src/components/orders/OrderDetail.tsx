@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import type { OrderStatus, RecentOrder } from "@/lib/data"
+import { deadlineLabel } from "@/lib/deadline"
 import { formatRupiah } from "@/lib/format"
 import { getPaid } from "@/lib/orders"
 import { printReceipt } from "@/lib/receipt"
@@ -137,7 +138,7 @@ export function OrderDetail({
           )}
           <Row label="Tanggal" value={order.date} />
           <Separator />
-          <Row label="Deadline" value={order.deadline} />
+          <Row label="Deadline" value={deadlineLabel(order.deadline)} />
         </div>
       </div>
 

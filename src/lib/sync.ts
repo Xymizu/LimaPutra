@@ -66,8 +66,8 @@ const allTables: TableName[] = [...arrayTables, "settings"]
 
 const specs: Record<TableName, { columns: string[]; camel: Record<string, string> }> = {
   catalog: {
-    columns: ["id", "name", "category", "unit", "price", "options", "cut_type", "cut_value", "image", "stock_id", "stock_per_unit"],
-    camel: { cutType: "cut_type", cutValue: "cut_value", stockId: "stock_id", stockPerUnit: "stock_per_unit" },
+    columns: ["id", "name", "category", "unit", "price", "options", "cut_type", "cut_value", "image", "stock_id", "stock_per_unit", "stock_links"],
+    camel: { cutType: "cut_type", cutValue: "cut_value", stockId: "stock_id", stockPerUnit: "stock_per_unit", stockLinks: "stock_links" },
   },
   customers: {
     columns: ["id", "name", "phone", "address", "member", "role", "orders", "total_spent"],
@@ -75,10 +75,10 @@ const specs: Record<TableName, { columns: string[]; camel: Record<string, string
   },
   orders: {
     columns: [
-      "id", "customer", "service", "date", "deadline", "amount", "status", "note",
-      "paid", "method", "personal_total",
+      "id", "customer", "customer_id", "service", "date", "deadline", "amount", "status", "note",
+      "paid", "paid_at", "method", "personal_total", "items",
     ],
-    camel: { personalTotal: "personal_total" },
+    camel: { customerId: "customer_id", paidAt: "paid_at", personalTotal: "personal_total" },
   },
   stock: {
     columns: ["id", "name", "category", "unit", "qty", "min_qty", "price"],

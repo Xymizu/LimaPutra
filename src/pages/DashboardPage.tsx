@@ -1,5 +1,3 @@
-import { Bell, Filter, Search } from "lucide-react"
-
 import { BalanceCard } from "@/components/dashboard/BalanceCard"
 import { CashflowChart } from "@/components/dashboard/CashflowChart"
 import { OrderRow } from "@/components/dashboard/OrderRow"
@@ -9,15 +7,14 @@ import { WeekSummary } from "@/components/dashboard/WeekSummary"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { PageLayout } from "@/components/layout/PageLayout"
 import { PageTopBar } from "@/components/layout/PageTopBar"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { getOrders } from "@/lib/orders"
 import { getSummary } from "@/lib/finance"
 import { formatRupiah } from "@/lib/format"
-import { getSettings } from "@/lib/settings"
+import { getSettings, initials } from "@/lib/settings"
 
 export function DashboardPage() {
-  const firstName = getSettings().adminName.trim().split(/\s+/)[0] || "Admin"
+  const adminName = getSettings().adminName.trim() || "Admin"
+  const firstName = adminName.split(/\s+/)[0]
   const orders = getOrders()
   const recentOrders = orders.slice(0, 3)
   const summary = getSummary()
@@ -39,31 +36,13 @@ export function DashboardPage() {
           </PageTopBar>
 
           <div className="hidden items-center justify-between lg:flex">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Ringkasan bisnis hari ini
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" className="h-10 gap-2">
-            <Filter className="size-4" />
-            Filter
-          </Button>
-          <div className="relative w-56">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Cari pesanan, pelanggan..."
-              className="h-10 pl-9"
-            />
-          </div>
-          <Button variant="outline" size="icon" className="size-10 rounded-full">
-            <Bell className="size-4" />
-          </Button>
-          <div className="flex size-10 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-            BS
-          </div>
-        </div>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+              <p className="text-sm text-muted-foreground">Ringkasan bisnis hari ini</p>
+            </div>
+            <div className="flex size-10 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+              {initials(adminName)}
+            </div>
           </div>
 
           <div className="mt-5 lg:mt-6">

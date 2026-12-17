@@ -52,6 +52,22 @@ export function KeuanganPage() {
     return matchQuery && matchDate && matchType
   })
 
+  function downloadReport() {
+    const rows = [
+      ["Tanggal", "Deskripsi", "Tipe", "Metode", "Jumlah"],
+      ...filtered.map((t) => [t.date, t.description, t.type, t.method, String(t.amount)]),
+    ]
+    const csv = rows
+      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))
+      .join("\n")
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `laporan-${date || "semua"}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <PageLayout
       header={
@@ -70,7 +86,7 @@ export function KeuanganPage() {
               className="h-10 w-40"
             />
             <FilterChips options={typeOptions} value={type} onChange={setType} />
-            <Button variant="outline" className="h-10 gap-2">
+            <Button variant="outline" className="h-10 gap-2" onClick={downloadReport}>
               <Download className="size-4" />
               Laporan
             </Button>

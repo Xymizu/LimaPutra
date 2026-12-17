@@ -7,6 +7,7 @@ export type ReceiptSettings = {
   showStamp: boolean
   showMethod: boolean
   showNote: boolean
+  stamp?: string
 }
 
 export type PrinterSettings = {

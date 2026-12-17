@@ -12,26 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import type { OrderStatus, RecentOrder } from "@/lib/data"
-import { getOrders, saveOrders } from "@/lib/orders"
-
-const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
-const TODAY = "2026-12-11"
-
-function deadlineISO(deadline: string) {
-  const text = deadline.trim().toLowerCase()
-  if (text === "hari ini") return TODAY
-  const match = text.match(/(\d+)\s+(\w+)/)
-  if (!match) return ""
-  const day = Number(match[1])
-  const month = months.findIndex((m) => m.toLowerCase() === match[2].slice(0, 3))
-  if (month < 0) return ""
-  return `2026-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-}
-
-function deadlineTs(deadline: string) {
-  const iso = deadlineISO(deadline)
-  return iso ? new Date(iso).getTime() : Number.MAX_SAFE_INTEGER
-}
+import { deadlineTs, resolveDeadline } from "@/lib/deadline"
+import { getOrders, saveOrders, todayLabel } from "@/lib/orders"
 
 const sortOptions = [
   ["first", "Pertama order"],
@@ -76,10 +58,11 @@ export function AntreanPage() {
 
   function changePaid(paid: number) {
     if (!selected) return
-    const next = list.map((o) => (o.id === selected.id ? { ...o, paid } : o))
+    const patch = { paid, paidAt: paid > 0 ? todayLabel() : undefined }
+    const next = list.map((o) => (o.id === selected.id ? { ...o, ...patch } : o))
     setList(next)
     saveOrders(next)
-    setSelected((s) => (s ? { ...s, paid } : s))
+    setSelected((s) => (s ? { ...s, ...patch } : s))
   }
 
   const queue = useMemo(() => {
@@ -92,7 +75,7 @@ export function AntreanPage() {
           o.customer.toLowerCase().includes(q) ||
           o.id.includes(q) ||
           o.service.toLowerCase().includes(q)
-        const matchDate = !date || deadlineISO(o.deadline) === date
+        const matchDate = !date || resolveDeadline(o.deadline) === date
         return matchQuery && matchDate
       })
       .sort((a, b) => {

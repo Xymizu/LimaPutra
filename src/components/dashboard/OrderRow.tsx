@@ -2,6 +2,7 @@ import { ClipboardList } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
 import type { RecentOrder } from "@/lib/data"
+import { deadlineLabel } from "@/lib/deadline"
 import { formatRupiah } from "@/lib/format"
 
 export function OrderRow({ order }: { order: RecentOrder }) {
@@ -15,7 +16,7 @@ export function OrderRow({ order }: { order: RecentOrder }) {
           Pesanan #{order.id} · {order.customer}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {order.service} · Deadline {order.deadline}
+          {order.service} · Deadline {deadlineLabel(order.deadline)}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">

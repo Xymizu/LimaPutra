@@ -2,7 +2,8 @@ import { useState } from "react"
 
 import { Separator } from "@/components/ui/separator"
 import { formatRupiah } from "@/lib/format"
-import { getSettings } from "@/lib/settings"
+import { readImage } from "@/lib/image"
+import { getSettings, saveSettings } from "@/lib/settings"
 
 export type StockConsumption = { stockId: string; perUnit: number }
 
@@ -36,14 +37,20 @@ export function Receipt({
   total: number
 }) {
   const isPaid = paid >= total
-  const [stamp, setStamp] = useState("")
   const { receipt } = getSettings()
+  const [stamp, setStamp] = useState(receipt.stamp ?? "")
+
+  function persistStamp(value: string) {
+    const settings = getSettings()
+    saveSettings({ ...settings, receipt: { ...settings.receipt, stamp: value } })
+  }
 
   function onStampChange(file?: File) {
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => setStamp(String(reader.result ?? ""))
-    reader.readAsDataURL(file)
+    void readImage(file, 600, 0.9).then((url) => {
+      setStamp(url)
+      persistStamp(url)
+    })
   }
 
   return (
@@ -155,7 +162,10 @@ export function Receipt({
               {stamp && (
                 <button
                   type="button"
-                  onClick={() => setStamp("")}
+                  onClick={() => {
+                    setStamp("")
+                    persistStamp("")
+                  }}
                   className="text-muted-foreground hover:text-destructive"
                 >
                   Hapus

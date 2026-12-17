@@ -20,6 +20,7 @@ export type LimaputraApi = {
 declare global {
   interface Window {
     limaputra?: LimaputraApi
+    AndroidPrint?: { print: (html: string) => void }
   }
 }
 

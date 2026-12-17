@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LimaPutra</string>
+    <string name="title_activity_main">LimaPutra</string>
+    <string name="package_name">com.limaputra.app</string>
+    <string name="custom_url_scheme">com.limaputra.app</string>
+</resources>

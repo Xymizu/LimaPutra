@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { newCustomerId } from "@/lib/customers"
 import type { Customer } from "@/lib/data"
 
 export function AddCustomerDialog({
@@ -40,7 +41,7 @@ export function AddCustomerDialog({
     e.preventDefault()
     if (!name.trim()) return
     onCreate({
-      id: `C${Math.floor(Math.random() * 900 + 100)}`,
+      id: newCustomerId(),
       name: name.trim(),
       phone: phone.trim() || "-",
       address: address.trim() || "-",

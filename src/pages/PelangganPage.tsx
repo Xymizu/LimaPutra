@@ -97,14 +97,22 @@ export function PelangganPage() {
           </div>
 
           <div className="order-2 mt-4 hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
-            <StatCard label="Total Pelanggan" value={String(list.length)} note="+2 bulan ini" />
+            <StatCard label="Total Pelanggan" value={String(list.length)} note="terdaftar" />
             <StatCard
               label="Member Aktif"
               value={String(list.filter((c) => c.member).length)}
-              note="+1 bulan ini"
+              note="member"
             />
-            <StatCard label="Pelanggan Baru" value="12" note="+4 bulan ini" />
-            <StatCard label="Total Belanja" value={formatRupiah(totalSpent)} note="+8% bulan ini" />
+            <StatCard
+              label="Reseller"
+              value={String(list.filter((c) => c.role === "reseller").length)}
+              note="mitra"
+            />
+            <StatCard
+              label="Total Belanja"
+              value={formatRupiah(totalSpent)}
+              note="semua pelanggan"
+            />
           </div>
         </>
       }

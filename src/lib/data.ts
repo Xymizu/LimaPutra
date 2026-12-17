@@ -1,8 +1,16 @@
 export type OrderStatus = "Proses" | "Selesai" | "Menunggu" | "Menunggu Diambil" | "Batal"
 
+export type OrderItem = {
+  name: string
+  qty: number
+  price: number
+  personal?: number
+}
+
 export type RecentOrder = {
   id: string
   customer: string
+  customerId?: string
   service: string
   date: string
   deadline: string
@@ -10,8 +18,10 @@ export type RecentOrder = {
   status: OrderStatus
   note?: string
   paid?: number
+  paidAt?: string
   method?: string
   personalTotal?: number
+  items?: OrderItem[]
 }
 
 export type CustomerRole = "umum" | "reseller"
@@ -46,11 +56,15 @@ export type Transaction = {
   method: string
 }
 
+export type StockLink = {
+  stockId: string
+  perUnit: number
+}
+
 export type CatalogOption = {
   name: string
   price: number
-  stockId?: string
-  stockPerUnit?: number
+  stockLinks: StockLink[]
 }
 
 export type CatalogCutType = "percent" | "nominal"
@@ -65,6 +79,5 @@ export type CatalogItem = {
   cutType: CatalogCutType
   cutValue: number
   image?: string
-  stockId?: string
-  stockPerUnit?: number
+  stockLinks: StockLink[]
 }

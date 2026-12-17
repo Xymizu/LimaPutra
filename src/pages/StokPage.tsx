@@ -243,7 +243,7 @@ export function StokPage() {
           <div className="order-2 mt-4 hidden grid-cols-3 gap-4 lg:grid">
             <StatCard label="Total Item" value={String(items.length)} note="jenis bahan" />
             <StatCard label="Stok Menipis" value={String(lowCount)} note="perlu restock" />
-            <StatCard label="Nilai Stok" value={formatRupiah(nilaiStok)} note="+3% bulan ini" />
+            <StatCard label="Nilai Stok" value={formatRupiah(nilaiStok)} note="nilai persediaan" />
           </div>
         </>
       }

@@ -14,7 +14,7 @@ import { SearchInput } from "@/components/shared/SearchInput"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import type { OrderStatus, RecentOrder } from "@/lib/data"
-import { getOrders, saveOrders } from "@/lib/orders"
+import { getOrders, saveOrders, todayLabel } from "@/lib/orders"
 
 const statusOptions = ["Semua", "Proses", "Selesai", "Menunggu", "Menunggu Diambil", "Batal"] as const
 type StatusFilter = (typeof statusOptions)[number]
@@ -63,10 +63,11 @@ export function PesananPage() {
 
   function changePaid(paid: number) {
     if (!selected) return
-    const updated = list.map((o) => (o.id === selected.id ? { ...o, paid } : o))
+    const patch = { paid, paidAt: paid > 0 ? todayLabel() : undefined }
+    const updated = list.map((o) => (o.id === selected.id ? { ...o, ...patch } : o))
     setList(updated)
     saveOrders(updated)
-    setSelected((s) => (s ? { ...s, paid } : s))
+    setSelected((s) => (s ? { ...s, ...patch } : s))
   }
 
   return (

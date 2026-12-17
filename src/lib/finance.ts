@@ -30,7 +30,7 @@ export function getTransactions(): Transaction[] {
     .filter((order) => orderPaid(order) > 0)
     .map((order) => ({
       id: `O-${order.id}`,
-      date: order.date,
+      date: order.paidAt ?? order.date,
       description: `Pembayaran Pesanan #${order.id}`,
       type: "masuk",
       amount: orderPaid(order),
