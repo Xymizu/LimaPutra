@@ -93,7 +93,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("sticky top-0 z-10 flex flex-col gap-1 border-b border-border bg-popover px-6 py-5", className)}
+      className={cn("sticky top-0 z-10 flex flex-col gap-1 border-b border-border bg-popover py-5 pr-12 pl-6", className)}
       {...props}
     />
   )

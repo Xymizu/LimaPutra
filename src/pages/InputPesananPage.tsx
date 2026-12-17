@@ -325,7 +325,7 @@ export function InputPesananPage() {
       fill
     >
 
-      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -856,7 +856,7 @@ export function InputPesananPage() {
       )}
 
       {items.length > 0 && !invoiceOpen && (
-        <div className="fixed inset-x-0 bottom-20 z-40 px-4 lg:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setInvoiceOpen(true)}

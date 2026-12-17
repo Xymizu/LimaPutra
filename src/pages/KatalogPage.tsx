@@ -200,7 +200,16 @@ export function KatalogPage() {
 
           <PageTopBar className="lg:mt-4">
             <PageHeader title="Katalog & Harga" subtitle="Kelola layanan" />
-            <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
+            <div className="flex flex-col gap-3">
+              <Button
+                className="h-10 w-full gap-2 sm:w-auto sm:self-start lg:hidden"
+                onClick={openCreate}
+              >
+                <Plus className="size-4" />
+                Tambah Layanan
+              </Button>
+              <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
+            </div>
           </PageTopBar>
 
           <div className="mt-4 hidden grid-cols-3 gap-4 lg:grid">
@@ -508,7 +517,7 @@ export function KatalogPage() {
                           </Button>
                         </div>
                         {link.stockId && (
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Label htmlFor={`cat-stock-per-${i}`} className="text-xs">
                               Pemakaian per {form.unit}
                             </Label>
@@ -600,7 +609,7 @@ export function KatalogPage() {
                       key={i}
                       className="space-y-2 rounded-lg border border-border bg-muted/30 p-2"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Input
                           value={opt.name}
                           onChange={(e) =>
@@ -679,7 +688,7 @@ export function KatalogPage() {
                           </Button>
                         </div>
                         {opt.stockLinks.map((link, li) => (
-                          <div key={li} className="flex items-center gap-2">
+                          <div key={li} className="flex flex-wrap items-center gap-2">
                             <Select
                               value={link.stockId || "none"}
                               onValueChange={(v) =>
@@ -688,7 +697,7 @@ export function KatalogPage() {
                                 })
                               }
                             >
-                              <SelectTrigger className="h-8 flex-1">
+                              <SelectTrigger className="h-8 min-w-32 flex-1">
                                 <SelectValue placeholder="Bahan dari stok" />
                               </SelectTrigger>
                               <SelectContent>

@@ -69,12 +69,18 @@ export function PelangganPage() {
           <PageTopBar className="order-2 lg:order-3 lg:mt-4">
             <PageHeader title="Pelanggan" subtitle="Kelola data pelanggan" />
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <SearchInput
-                value={query}
-                onChange={setQuery}
-                placeholder="Cari pelanggan..."
-                className="lg:hidden"
-              />
+              <div className="flex gap-2 lg:hidden">
+                <SearchInput
+                  value={query}
+                  onChange={setQuery}
+                  placeholder="Cari pelanggan..."
+                  className="min-w-0 flex-1"
+                />
+                <Button className="h-10 shrink-0 gap-2" onClick={() => setAddOpen(true)}>
+                  <UserPlus className="size-4" />
+                  Tambah
+                </Button>
+              </div>
               <FilterChips options={filterOptions} value={filter} onChange={setFilter} />
             </div>
           </PageTopBar>
@@ -92,7 +98,7 @@ export function PelangganPage() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Belanja</p>
-              <p className="truncate text-base font-semibold">{formatRupiah(totalSpent)}</p>
+              <p className="text-sm font-semibold break-words">{formatRupiah(totalSpent)}</p>
             </div>
           </div>
 
@@ -119,8 +125,8 @@ export function PelangganPage() {
       fill
     >
 
-      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
+      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:overflow-y-auto">
           {filtered.length === 0 ? (
             <EmptyState message="Pelanggan tidak ditemukan." />
           ) : (

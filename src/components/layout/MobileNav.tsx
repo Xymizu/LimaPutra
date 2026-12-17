@@ -30,7 +30,7 @@ export function MobileNav() {
         <Menu className="size-5" />
       </button>
 
-      <SheetContent side="left" className="w-[280px]! gap-0 p-0">
+      <SheetContent side="left" className="w-[280px]! gap-0 p-0 [&>[data-slot=sheet-scroll]]:gap-0">
         <SheetHeader className="border-b border-border px-4 py-4">
           <SheetTitle className="flex items-center gap-2.5 text-base">
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -40,7 +40,7 @@ export function MobileNav() {
           </SheetTitle>
         </SheetHeader>
 
-        <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
+        <nav className="flex flex-1 flex-col gap-4 px-3 py-4">
           {sidebarGroups.map((group) => (
             <div key={group.label} className="flex flex-col gap-1">
               <p className="px-3 pb-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground/70 uppercase">

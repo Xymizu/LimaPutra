@@ -94,7 +94,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("sticky top-0 z-10 -mx-6 flex flex-col gap-2 bg-popover px-6 pt-6 pb-3", className)}
+      className={cn("sticky top-0 z-10 -mx-6 flex flex-col gap-2 bg-popover pt-6 pr-12 pb-3 pl-6", className)}
       {...props}
     />
   )

@@ -41,7 +41,7 @@ export function AppShell() {
           collapsed ? "lg:pl-[76px]" : "lg:pl-[260px]"
         )}
       >
-        <main className="mx-auto flex h-svh max-w-[1280px] flex-col px-5 pt-5 pb-24 lg:px-8 lg:pt-8 lg:pb-8">
+        <main className="mx-auto flex h-svh max-w-[1280px] flex-col px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-[calc(2rem+env(safe-area-inset-top))] lg:pb-[calc(2rem+env(safe-area-inset-bottom))]">
           <div key={version} className="flex min-h-0 flex-1 flex-col">
             <Outlet />
           </div>
@@ -51,7 +51,7 @@ export function AppShell() {
         <Button
           asChild
           size="lg"
-          className="fixed right-4 bottom-5 z-40 rounded-full shadow-lg lg:hidden"
+          className="fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 rounded-full shadow-lg lg:hidden"
         >
           <Link to="/input-pesanan">
             <Plus className="size-5" />

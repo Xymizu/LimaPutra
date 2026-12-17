@@ -19,7 +19,7 @@ export function CashflowChart() {
       <div className="mt-6 flex h-56 items-end justify-between gap-3">
         {chart.map((d, i) => (
           <div key={i} className="flex h-full flex-1 flex-col items-center gap-2">
-            <div className="flex h-full w-full items-end justify-center gap-1">
+            <div className="flex min-h-0 w-full flex-1 items-end justify-center gap-1">
               <div
                 className="w-2.5 rounded-t bg-primary"
                 style={{ height: `${(d.in / max) * 100}%` }}

@@ -107,6 +107,10 @@ export function KeuanganPage() {
                 className="h-10"
               />
               <FilterChips options={typeOptions} value={type} onChange={setType} />
+              <Button variant="outline" className="h-10 gap-2" onClick={downloadReport}>
+                <Download className="size-4" />
+                Laporan
+              </Button>
             </div>
           </PageTopBar>
 

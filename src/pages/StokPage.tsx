@@ -213,15 +213,19 @@ export function StokPage() {
             </Button>
           </PageToolbar>
 
-          <PageTopBar className="order-2 lg:order-3 lg:mt-4">
+          <PageTopBar className="order-2 lg:hidden">
             <PageHeader title="Stok" subtitle="Pantau persediaan bahan" />
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex gap-2">
               <SearchInput
                 value={query}
                 onChange={setQuery}
                 placeholder="Cari bahan..."
-                className="lg:hidden"
+                className="min-w-0 flex-1"
               />
+              <Button className="h-10 shrink-0 gap-2" onClick={openCreate}>
+                <PackagePlus className="size-4" />
+                Tambah
+              </Button>
             </div>
           </PageTopBar>
 
@@ -236,7 +240,7 @@ export function StokPage() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Nilai</p>
-              <p className="truncate text-base font-semibold">{formatRupiah(nilaiStok)}</p>
+              <p className="text-sm font-semibold break-words">{formatRupiah(nilaiStok)}</p>
             </div>
           </div>
 
@@ -250,8 +254,8 @@ export function StokPage() {
       fill
     >
 
-      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
+      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:overflow-y-auto">
           {filtered.length === 0 ? (
             <EmptyState message="Bahan tidak ditemukan." />
           ) : (

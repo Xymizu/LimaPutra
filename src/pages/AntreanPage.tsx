@@ -26,7 +26,7 @@ type SortKey = (typeof sortOptions)[number][0]
 function SortSelect({ sort, onChange }: { sort: SortKey; onChange: (v: SortKey) => void }) {
   return (
     <Select value={sort} onValueChange={(v) => onChange(v as SortKey)}>
-      <SelectTrigger className="w-56">
+      <SelectTrigger className="w-full lg:w-56">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -121,8 +121,8 @@ export function AntreanPage() {
       fill
     >
 
-      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:overflow-y-auto">
           {queue.length === 0 ? (
             <EmptyState message="Orderan tidak ditemukan." />
           ) : (
